@@ -15,7 +15,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--ac)}
 input[type=color]{padding:2px;width:40px;height:30px;cursor:pointer}
 svg{display:block;flex:none}
 kbd{font:11px/1 inherit;color:var(--tx2);margin-left:auto;padding-left:16px}
-#app{display:grid;grid-template-columns:48px minmax(0,1fr) var(--rw,320px) 44px;grid-template-rows:42px minmax(0,1fr) 32px;height:100vh;gap:4px}
+#app{display:grid;grid-template-columns:48px minmax(0,1fr) var(--rw,320px) 44px;grid-template-rows:42px minmax(0,1fr) 32px;height:100vh;height:100dvh;gap:4px}
 #left{grid-column:1;grid-row:2/4}#chartBox{grid-column:2;grid-row:2}#bottom{grid-column:2;grid-row:3}#right{grid-column:3;grid-row:2/4}#strip{grid-column:4;grid-row:2/4}
 #app.norp{--rw:0px}#app.norp #right{display:none}
 #cells{grid-column:2;grid-row:2/4;display:grid;gap:4px;min-width:0;min-height:0}
@@ -26,7 +26,7 @@ kbd{font:11px/1 inherit;color:var(--tx2);margin-left:auto;padding-left:16px}
 .cell iframe{flex:1;border:0;width:100%;min-height:0;display:block;background:var(--bg)}
 .cell #chartBox{flex:1;min-height:0}.cell #bottom{flex:none;height:32px}
 html.embed #app{grid-template-columns:0 minmax(0,1fr) 0 0;grid-template-rows:38px minmax(0,1fr) 0;gap:0}
-html.embed #left,html.embed #right,html.embed #strip,html.embed #bottom,html.embed #saveBtn,html.embed #syncBtn,html.embed #alertBtn,html.embed #setBtn,html.embed #shotBtn,html.embed #fsBtn,html.embed #layoutBtn,html.embed #top .sep.hide-s,html.embed #undoBtn,html.embed #redoBtn{display:none!important}
+html.embed #leftWrap,html.embed #left,html.embed #right,html.embed #strip,html.embed #bottom,html.embed #saveBtn,html.embed #syncBtn,html.embed #alertBtn,html.embed #setBtn,html.embed #shotBtn,html.embed #fsBtn,html.embed #layoutBtn,html.embed #top .sep.hide-s,html.embed #undoBtn,html.embed #redoBtn{display:none!important}
 html.embed #top{padding:0 4px}html.embed #indBtn span,html.embed #cmpBtn span{display:none}html.embed #indBtn,html.embed #cmpBtn{padding:0 5px}
 #top{grid-column:1/5;display:flex;align-items:center;gap:2px;background:var(--bg);padding:0 8px;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}#top::-webkit-scrollbar{display:none}
 .tbtn{height:32px;display:flex;align-items:center;gap:6px;padding:0 9px;border-radius:6px;white-space:nowrap;color:var(--tx)}
@@ -55,6 +55,16 @@ html.embed #top{padding:0 4px}html.embed #indBtn span,html.embed #cmpBtn span{di
 .lmore{position:absolute;right:-1px;top:50%;transform:translateY(-50%);width:9px;height:20px;display:grid;place-items:center;color:var(--tx2);opacity:0;border-radius:3px}
 .lg:hover .lmore{opacity:1}.lmore:hover{background:var(--p2);color:var(--tx)}
 .lsep{width:28px;height:1px;background:var(--line2);margin:6px 0;flex:none}
+.lbtn{flex:none}
+/* 세로가 짧은 화면(휴대폰): 왼쪽 도구 줄을 촘촘하게 */
+@media (max-height:760px){.lbtn{width:34px;height:29px}.lbtn svg{width:24px;height:24px}.lsep{margin:3px 0}#left{padding:3px 0;gap:1px}}
+@media (max-height:560px){.lbtn{height:25px}.lbtn svg{width:20px;height:20px}.lsep{margin:1px 0}}
+/* 아래에 더 있으면 흐림 + 화살표 표시 (밀어서 보기) */
+#leftWrap{position:relative;grid-column:1;grid-row:2/4;min-height:0;display:flex}
+#leftWrap>#left{flex:1;min-height:0}
+#leftMore{position:absolute;left:0;right:0;bottom:0;height:26px;display:none;place-items:end center;padding-bottom:2px;pointer-events:none;background:linear-gradient(transparent,var(--bg) 70%);color:var(--tx2);font-size:11px}
+#leftWrap.more #leftMore{display:grid}
+@media (hover:none){.lmore{opacity:1}}
 #chartBox{position:relative;background:var(--bg);overflow:hidden;min-width:0}
 #chartWrap{position:absolute;inset:0}
 #chartWrap canvas{position:absolute;left:0;top:0;touch-action:none}
@@ -151,6 +161,8 @@ html.embed #top{padding:0 4px}html.embed #indBtn span,html.embed #cmpBtn span{di
 .srow{position:relative}
 .cmpb{position:absolute;right:44px;top:50%;transform:translateY(-50%);display:none;gap:4px;z-index:1}
 .srow:hover .cmpb,.srow.hl .cmpb{display:flex}
+.srow.tsel .cmpb{display:flex}
+@media (hover:none){.srow.hl:not(.tsel) .cmpb,.srow:hover:not(.tsel) .cmpb{display:none}}
 .cmpb button{height:26px;padding:0 9px;border-radius:5px;background:var(--panel);border:1px solid var(--line2);color:var(--tx);font-size:12px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .cmpb button:hover{background:var(--ac);border-color:var(--ac);color:#fff}
 .cadded{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 20px;border-bottom:1px solid var(--line)}
@@ -188,12 +200,40 @@ html.embed #top{padding:0 4px}html.embed #indBtn span,html.embed #cmpBtn span{di
 .tedit{position:absolute;z-index:8;background:var(--panel);border:1px solid var(--ac);border-radius:6px;padding:4px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 .tedit textarea{min-width:220px;min-height:60px;border:0;background:none;resize:both}
 @media(max-width:820px){#app{grid-template-columns:44px minmax(0,1fr) 0 0}#right,#strip{display:none}#top .hide-s{display:none}}
+/* ===== 휴대폰 ===== */
+html,body{touch-action:manipulation}
+#rpBtn{display:none}
+#topMore{position:sticky;right:-8px;margin-left:-26px;flex:none;width:26px;height:100%;display:none;place-items:center;color:var(--tx2);font-size:20px;pointer-events:none;background:linear-gradient(90deg,transparent,var(--bg) 60%);z-index:3}
+#top.more #topMore{display:grid}
+#bottom{overflow-x:auto;scrollbar-width:none}#bottom::-webkit-scrollbar{display:none}#bottom>*{flex:none}
+@media (hover:none){.wrow{padding-right:26px!important}.wrow .wx{display:grid;background:transparent;color:var(--tx2)}}
+@media(max-width:820px){
+  #rpBtn{display:grid}
+  html.rpopen #right{display:flex!important;position:fixed;top:46px;right:44px;bottom:0;width:min(360px,calc(100vw - 50px));z-index:60;box-shadow:-6px 0 24px rgba(0,0,0,.5)}
+  html.rpopen #strip{display:flex;position:fixed;top:46px;right:0;bottom:0;width:44px;z-index:60;border-left:1px solid var(--line)}
+  html.rpopen #rpShade{display:block}
+}
+html.embed #rpBtn,html.embed #topMore{display:none!important}
+#rpShade{display:none;position:fixed;inset:46px 0 0 0;background:rgba(0,0,0,.35);z-index:59}
+@media(max-width:600px){
+  .srow2{flex-direction:column;align-items:stretch;gap:0}
+  .srow2 .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:8px 0 6px}.srow2 .tabs::-webkit-scrollbar{display:none}.srow2 .tabs>*{flex:none}
+  .ssort{padding-bottom:6px}
+  .srow{grid-template-columns:24px minmax(0,1fr) auto 26px!important;gap:6px;padding:0 10px}
+  .srow .sx,.srow .sd{display:none}
+  .slist.split .srow{grid-template-columns:24px minmax(0,1fr) auto 26px!important}
+  .cmpb{right:36px}.cmpb button{padding:0 6px;font-size:11px}
+}
+@media(max-width:600px){.wrow{grid-template-columns:minmax(0,1fr) 76px 54px;padding-left:8px}.wcols{grid-template-columns:minmax(0,1fr) 76px 54px;padding-left:8px}}
+@media (hover:none){.wcols{padding-right:26px}}
+@media(max-width:600px){#indBtn span,#cmpBtn span,#saveBtn span{display:none}#indBtn,#cmpBtn,#saveBtn{padding:0 6px}#clock{display:none}#bottom .sep{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div id="app">
  <header id="top">
+  <button id="rpBtn" class="tbtn ico" title="관심목록 · 알림 · 객체 트리"></button>
   <button id="symBtn" class="tbtn sym" title="심볼 검색"><span class="symIco" id="symIco">B</span><b id="symName">BTCUSDT</b></button>
   <div class="sep"></div>
   <div id="ivFav"></div>
@@ -203,9 +243,9 @@ html.embed #top{padding:0 4px}html.embed #indBtn span,html.embed #cmpBtn span{di
   <div class="sep"></div>
   <button id="indBtn" class="tbtn" title="지표 (/)"></button>
   <button id="cmpBtn" class="tbtn" title="다른 종목 겹쳐 보기"></button>
-  <div class="sep hide-s"></div>
-  <button id="undoBtn" class="tbtn ico hide-s" title="실행 취소 (Ctrl+Z)"></button>
-  <button id="redoBtn" class="tbtn ico hide-s" title="다시 실행 (Ctrl+Y)"></button>
+  <div class="sep"></div>
+  <button id="undoBtn" class="tbtn ico" title="실행 취소 (Ctrl+Z)"></button>
+  <button id="redoBtn" class="tbtn ico" title="다시 실행 (Ctrl+Y)"></button>
   <div class="sep"></div>
   <button id="saveBtn" class="tbtn" title="저장 (Ctrl+S)"></button>
   <input id="impFile" type="file" accept=".json,application/json" hidden>
@@ -217,8 +257,9 @@ html.embed #top{padding:0 4px}html.embed #indBtn span,html.embed #cmpBtn span{di
   <button id="setBtn" class="tbtn ico" title="차트 설정"></button>
   <button id="shotBtn" class="tbtn ico" title="스크린샷 저장"></button>
   <button id="fsBtn" class="tbtn ico" title="전체 화면"></button>
+  <span id="topMore">›</span>
  </header>
- <nav id="left"></nav>
+ <div id="leftWrap"><nav id="left"></nav><div id="leftMore">▼</div></div>
  <main id="chartBox">
   <div id="chartWrap"></div>
   <div id="legend"></div>
@@ -250,6 +291,7 @@ html.embed #top{padding:0 4px}html.embed #indBtn span,html.embed #cmpBtn span{di
    <div id="tList" class="tlist"></div>
   </section>
  </aside>
+ <div id="rpShade"></div>
  <div id="strip">
   <button class="sbtn" data-rp="rpWatch" title="관심목록"></button>
   <button class="sbtn" data-rp="rpAlerts" title="알림"></button>
@@ -917,7 +959,7 @@ class Chart{
     cv.addEventListener('pointermove',e=>this.onMove(e));
     cv.addEventListener('pointerup',e=>this.onUp(e));
     cv.addEventListener('pointercancel',e=>this.onUp(e));
-    cv.addEventListener('pointerleave',()=>{this.hooks.leave?.();if(!this.drag){this.cross=null;this.dirty=true;this.hooks.cross?.()}});
+    cv.addEventListener('pointerleave',()=>{this.hooks.leave?.();if(!this.drag&&!this.xhKeep){this.cross=null;this.dirty=true;this.hooks.cross?.()}});
     cv.addEventListener('wheel',e=>this.onWheel(e),{passive:false});
     cv.addEventListener('dblclick',e=>this.onDbl(e));
     cv.addEventListener('contextmenu',e=>{e.preventDefault();const q=this.pos(e);this.hooks.context?.(e,q.x,q.y,this.region(q.x,q.y))});
@@ -941,13 +983,18 @@ class Chart{
     if(e.button===2)return;
     const {x,y}=this.pos(e);this.ptrs.set(e.pointerId,{x,y});
     try{this.cv.setPointerCapture(e.pointerId)}catch(_){}
+    const touch=e.pointerType==='touch';
+    if(touch&&this.xhKeep){this.xhKeep=false;this.cross=null;this.hooks.cross?.();this.dirty=true}   // 손가락: 한 번 누르면 십자선 지움
+    if(this.drag?.lp)clearTimeout(this.drag.lp);
     if(this.ptrs.size===2){
       const [a,b]=[...this.ptrs.values()];this.drag={type:'pinch',d0:Math.hypot(a.x-b.x,a.y-b.y)||1,sp0:this.spacing};return;
     }
     this.hooks.anyDown?.();
     const rg=this.region(x,y);
     if(rg.r==='plot'&&rg.p.key==='main'&&this.hooks.down?.(x,y,e)){this.drag={type:'ext'};this.setCross(x,y,rg);this.dirty=true;return}
-    if(rg.r==='plot'){const s=rg.p.sc;this.drag={type:'pan',x0:x,y0:y,end0:this.endIdx,p:rg.p,lo0:s.lo,hi0:s.hi,moved:false,vert:!s.auto}}
+    if(rg.r==='plot'){const s=rg.p.sc;const d=this.drag={type:'pan',x0:x,y0:y,end0:this.endIdx,p:rg.p,lo0:s.lo,hi0:s.hi,moved:false,vert:!s.auto,touch};
+      // 손가락으로 길게 누르면 십자선 (트레이딩뷰 모바일과 같음): 누른 채 움직이면 따라가고, 떼도 남아 있음
+      if(touch)d.lp=setTimeout(()=>{if(this.drag!==d||d.far)return;this.endIdx=d.end0;this.drag={type:'xh'};const P=this.ptrs.get(e.pointerId)||{x,y};this.setCross(P.x,P.y,this.region(P.x,P.y).r==='plot'?this.region(P.x,P.y):{r:'plot',p:this.main});this.dirty=true;try{navigator.vibrate?.(12)}catch(_){}},380)}
     else if(rg.r==='price'){const s=rg.p.sc;this.drag={type:'pscale',p:rg.p,y0:y,lo0:s.lo,hi0:s.hi,st0:s.stretch||1}}
     else if(rg.r==='time')this.drag={type:'tscale',x0:x,sp0:this.spacing};
     else if(rg.r==='sep'){const A=this.panes[rg.i-1],B=this.panes[rg.i];this.drag={type:'sep',A,B,y0:y,ha:A.h,hb:B.h,wa:A.w,wb:B.w}}
@@ -961,9 +1008,11 @@ class Chart{
       this.spacing=clamp(d.sp0*Math.hypot(a.x-b.x,a.y-b.y)/d.d0,.5,80);this.clampView();this.autoAll();this.dirty=true;return;
     }
     const rg=this.region(x,y);
+    if(d?.type==='xh'){this.setCross(x,y,rg.r==='plot'?rg:{r:'plot',p:this.main});this.dirty=true;return}
     if(d?.type==='ext'){this.hooks.move?.(x,y,e);this.setCross(x,y,rg.r==='plot'?rg:{r:'plot',p:this.main});this.dirty=true;return}
     if(d?.type==='pan'){
       if(Math.abs(x-d.x0)+Math.abs(y-d.y0)>2)d.moved=true;
+      if(d.touch&&!d.far&&Math.abs(x-d.x0)+Math.abs(y-d.y0)>9){d.far=true;clearTimeout(d.lp)}
       this.endIdx=d.end0+(d.x0-x)/this.spacing;this.clampView();
       if(this.opt.lockAuto){d.vert=false;if(d.moved)this.autoAll()}
       else if(!d.vert&&Math.abs(y-d.y0)>12){d.vert=true}
@@ -971,7 +1020,7 @@ class Chart{
         const s=d.p.sc;if(s.auto){s.auto=false;d.lo0=s.lo;d.hi0=s.hi;d.y0=y}
         const k=(y-d.y0)/d.p.h*(d.hi0-d.lo0);s.lo=d.lo0+k;s.hi=d.hi0+k;this.hooks.scale?.();
       }
-      this.setCross(x,y,rg);this.dirty=true;return;
+      if(d.touch){if(this.cross){this.cross=null;this.hooks.cross?.()}}else this.setCross(x,y,rg);this.dirty=true;return;
     }
     if(d?.type==='pscale'){
       const s=d.p.sc,f=Math.exp((y-d.y0)*.006);
@@ -997,7 +1046,9 @@ class Chart{
   onUp(e){
     this.ptrs.delete(e.pointerId);
     const d=this.drag;if(!d)return;
+    if(d.lp)clearTimeout(d.lp);
     const {x,y}=this.pos(e);
+    if(d.type==='xh')this.xhKeep=true;
     if(d.type==='ext')this.hooks.up?.(x,y,e);
     if(d.type==='pinch'&&this.ptrs.size)return;
     this.drag=null;this.dirty=true;
@@ -2103,7 +2154,13 @@ function updateLegend(){
   for(const pn of ch.panes.slice(1)){const it=ch.inds.find(x=>x.pane===pn.key&&!x.inst.hidden);if(it)p+=`<div class="plg" style="top:${pn.top+5}px">${legRow(it,i)}</div>`}
   if(p!==plegCache){plegCache=p;$('#paneLegends').innerHTML=p}
 }
+// 손가락으로 설명칸 줄을 누르면 그 줄의 버튼(숨기기·설정·지우기)이 나옴
+let legTapUid=null;
+function legTap(uid){legTapUid=uid;let st=$('#legTapSt');if(!st){st=document.createElement('style');st.id='legTapSt';document.head.appendChild(st)}
+  st.textContent=uid?`.lrow[data-uid="${CSS.escape(uid)}"] .lbtns{display:flex!important}.lrow[data-uid="${CSS.escape(uid)}"]{background:var(--p2)}`:''}
 $('#chartBox').addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='mouse'){const row=e.target.closest('.lrow.ind');if(row&&!e.target.closest('[data-a]')){e.preventDefault();e.stopPropagation();legTap(legTapUid===row.dataset.uid?null:row.dataset.uid);return}
+    if(legTapUid&&!e.target.closest('.lrow'))legTap(null)}
   const b=e.target.closest('.lrow.ind [data-a]');if(!b)return;
   e.preventDefault();e.stopPropagation();
   const uid=b.closest('.lrow').dataset.uid,a=b.dataset.a;
@@ -2176,7 +2233,7 @@ function renderLeft(){
   <div class="lg"><button class="lbtn" data-tg="trash" title="드로잉 삭제">${ico('trash',28)}</button></div>
   <div class="lsep"></div>
   <div class="lg"><button class="lbtn${labOn(curCell()).any?' on':''}" data-tg="lab" title="테스트 기능">${ico('flask',28)}</button><button class="lmore" data-labm title="테스트 항목">${ico('chevr',12)}</button></div>`;
-  $('#left').innerHTML=h;renderStat();
+  $('#left').innerHTML=h;renderStat();leftMoreChk();
 }
 $('#left').addEventListener('pointerdown',e=>{if(e.target.closest('.lmore,[data-mag],[data-tg="trash"]'))e.stopPropagation()});
 let labCloseT=null;
@@ -2202,6 +2259,12 @@ $('#left').addEventListener('pointerover',e=>{const g=e.target.closest('.lg');co
   if(curMenu&&curMenu.isConnected&&curMenu.dataset.k==='lab')return;
   labHoverT=setTimeout(()=>labMenu(lab),180)});
 $('#left').addEventListener('pointerleave',e=>{clearTimeout(labHoverT);if(e.pointerType==='touch'||!(curMenu&&curMenu.dataset.k==='lab'))return;const m=curMenu;clearTimeout(labCloseT);labCloseT=setTimeout(()=>{if(curMenu===m&&!m.matches(':hover'))closeMenu()},350)});
+// 휴대폰 브라우저(삼성 인터넷 등) 아래 바에 가려지지 않게: 실제로 보이는 높이에 맞춤
+function fitAppH(){const a=$('#app');if(a)a.style.height=Math.round(window.innerHeight)+'px';leftMoreChk()}
+function leftMoreChk(){const L=$('#left'),w=$('#leftWrap');if(L&&w)w.classList.toggle('more',L.scrollHeight-L.clientHeight-L.scrollTop>4)}
+addEventListener('resize',fitAppH);addEventListener('orientationchange',()=>setTimeout(fitAppH,300));window.visualViewport?.addEventListener('resize',fitAppH);
+$('#left').addEventListener('scroll',leftMoreChk,{passive:true});
+let leftPtr='mouse';$('#left').addEventListener('pointerdown',e=>{leftPtr=e.pointerType},true);
 $('#left').addEventListener('click',e=>{
   const mg=e.target.closest('[data-mag]');
   if(mg){const r=mg.getBoundingClientRect();const set=v=>{app.magMode=v;store.set('magMode',v);app.magnet=v;store.set('magnet',v);renderLeft();ch.dirty=true};
@@ -2217,7 +2280,7 @@ $('#left').addEventListener('click',e=>{
   else if(k==='keep')app.keepDrawing=!app.keepDrawing;
   else if(k==='lock')dr.lockAll=!dr.lockAll;
   else if(k==='hide'){dr.hideAll=!dr.hideAll;dr.select(null)}
-  else if(k==='lab'){labCmd('open','sr');return}
+  else if(k==='lab'){if(leftPtr==='touch'){labMenu(tg);return}labCmd('open','sr');return}
   else if(k==='stat'){labCmd('stat');return}
   else if(k==='trash'){const r=tg.getBoundingClientRect();menu(r.right+6,r.top-4,[{label:`이 심볼의 드로잉 모두 삭제 (${dr.list.length}개)`,icon:'trash',fn:()=>dr.removeAll()},{label:'모든 지표 삭제',fn:removeAllInds}]);return}
   renderLeft();ch.dirty=true;
@@ -2261,7 +2324,17 @@ function setRp(id){
   $$('#strip .sbtn').forEach(b=>b.classList.toggle('on',b.dataset.rp===S.rp));
   if(S.rp==='rpTree')renderTree();if(S.rp==='rpAlerts')renderAlerts();
 }
-$('#strip').addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(b)setRp(b.dataset.rp)});
+$('#strip').addEventListener('click',e=>{const b=e.target.closest('[data-rp]');if(b){setRp(b.dataset.rp);if(!S.rp)rpDrawer(false)}});
+// 휴대폰: 오른쪽 패널(관심목록·알림·객체 트리)을 서랍처럼 열고 닫기
+const isNarrow=()=>innerWidth<=820;
+function rpDrawer(on){document.documentElement.classList.toggle('rpopen',!!on);if(on&&!S.rp)setRp('rpWatch');$('#rpBtn').classList.toggle('on',!!on)}
+$('#rpBtn').innerHTML=ico('list',24);
+$('#rpBtn').onclick=()=>rpDrawer(!document.documentElement.classList.contains('rpopen'));
+$('#rpShade').addEventListener('click',()=>rpDrawer(false));
+addEventListener('resize',()=>{if(!isNarrow()&&document.documentElement.classList.contains('rpopen'))rpDrawer(false)});
+// 상단 줄이 옆으로 더 있으면 › 표시
+function topMoreChk(){const t=$('#top');if(t)t.classList.toggle('more',t.scrollWidth-t.clientWidth-t.scrollLeft>4)}
+$('#top').addEventListener('scroll',topMoreChk,{passive:true});addEventListener('resize',topMoreChk);
 const XTAG={binance:'현물',binancef:'선물',upbit:'업비트',demo:'가상'};
 function xtagOf(ex,sym){const c=catOf(ex,sym);return c==='stock'?(ex==='binancef'?'주식선물':'주식'):c==='commod'?'원자재':c==='fx'?'외환':XTAG[ex]||''}
 function renderWatch(){
@@ -2274,7 +2347,7 @@ function renderWatch(){
 $('#wList').addEventListener('click',e=>{
   const r=e.target.closest('.wrow');if(!r)return;const [ex,sym]=r.dataset.k.split(/:(.+)/);
   if(e.target.closest('.wx')){WATCH=WATCH.filter(w=>!(w.ex===ex&&w.sym===sym));saveWatch();renderWatch();restartWatch();return}
-  goSymbol(ex,sym);
+  goSymbol(ex,sym);if(isNarrow())rpDrawer(false);
 });
 $('#wAdd').onclick=()=>openSearch('add');
 function renderDet(){
@@ -2829,6 +2902,7 @@ function openSettings(){
 }
 
 /* ---------- 심볼 검색 ---------- */
+let srchPtr='mouse';
 function openSearch(mode='switch',init=''){
   modals.filter(x=>x.srch).forEach(x=>x.close());   // 이미 열려 있으면 닫고 새로
   const tabs=[['all','전체'],...Object.values(FEEDS).map(f=>[f.id,f.label])];
@@ -2896,7 +2970,11 @@ function openSearch(mode='switch',init=''){
     const cd=e.target.closest('[data-cdel]');if(cd){cmpAction(cd.dataset.cdel,'del');renderAdded();return}
     if(e.target.closest('[data-cclr]')){clearCmp();renderAdded();return}
     const cmb=e.target.closest('[data-cm]');if(cmb){e.stopPropagation();const rr=cmb.closest('.srow');if(rr)choose(rows[+rr.dataset.i],cmb.dataset.cm);return}
-    const r=e.target.closest('.srow');if(r)choose(rows[+r.dataset.i])});
+    const r=e.target.closest('.srow');if(!r)return;
+    // 손가락(마우스 없음): 겹치기 창에서는 먼저 눌러 방식 버튼 3개를 보이고, 버튼을 눌러 추가
+    if(mode==='compare'&&srchPtr!=='mouse'&&!r.classList.contains('tsel')){$$('.srow.tsel',m.el).forEach(x=>x.classList.remove('tsel'));r.classList.add('tsel');return}
+    choose(rows[+r.dataset.i])});
+  m.el.addEventListener('pointerdown',e=>{srchPtr=e.pointerType},true);
 }
 
 /* ---------- 스크린샷 ---------- */
@@ -3653,6 +3731,7 @@ $$('.rp').forEach(p=>p.classList.toggle('on',p.id===S.rp));
 $$('#strip .sbtn').forEach(b=>b.classList.toggle('on',b.dataset.rp===S.rp));
 applySettings();renderLeft();renderAlerts();renderTree();updateScaleBtns();tick1s();
 loadChart();
+fitAppH();setTimeout(fitAppH,500);topMoreChk();setTimeout(topMoreChk,600);
 window.__cc={MIX,computeMix,mixSwings,labState:()=>({labOpen,LABH}),checkAlerts,ALERTS:()=>ALERTS,WATCH:()=>WATCH,SET,app,setIv,setType,TOOLS,FEEDS,IND,newInd,computeSR,srPick,SRS,LAB,refreshSR,drawSR,ch,dr,S,INDS:()=>INDS,addInd,setTool,setSymbol,loadChart,openSearch,openIndDlg};
 
 }
