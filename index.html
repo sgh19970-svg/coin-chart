@@ -47,7 +47,7 @@ html.embed #top{padding:0 4px}html.embed #indBtn span,html.embed #cmpBtn span{di
 .sstat{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;background:var(--bg);margin:10px 0}.sstat .d{width:9px;height:9px;border-radius:50%;background:var(--tx2);flex:none}.sstat.ok .d{background:var(--up)}.sstat.err .d{background:var(--dn)}
 .mb a{color:#5b8cff}
 #ivFav{display:flex;gap:1px}#ivFav .tbtn{padding:0 7px}
-.conn{width:8px;height:8px;border-radius:50%;background:var(--tx2);margin:0 8px;flex:none}.conn.ok{background:var(--up);box-shadow:0 0 6px var(--up)}
+.conn{width:8px;height:8px;border-radius:50%;background:var(--tx2);margin:0 8px;flex:none}.conn.ok{background:var(--up);box-shadow:0 0 6px var(--up)}.conn.poll{background:#ff9800;box-shadow:0 0 6px #ff9800}
 #left{grid-row:2/4;background:var(--bg);display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:2px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
 .lg{position:relative;display:flex;align-items:center;width:44px;justify-content:center}
 .lbtn{width:36px;height:36px;border-radius:6px;display:grid;place-items:center;color:var(--tx)}
@@ -1718,21 +1718,36 @@ async function jget(url,timeout=12000){
   try{const r=await fetch(url,{signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();NET_OK=true;return j}
   finally{clearTimeout(tm)}
 }
-/* 재연결되는 웹소켓 */
-function liveSocket(urls,{onOpen,onMsg,onStatus,binary}){
-  let ws=null,closed=false,wi=0,opened=false,timer=null,ping=null;
+/* 재연결되는 웹소켓
+   휴대폰은 화면이 꺼지거나 망이 바뀌면 연결이 '끊겼다는 신호 없이' 죽는 일이 많아서:
+   - 7초 안에 안 붙으면 다음 주소로
+   - 연결돼 있어도 idle 동안 아무 데이터가 없으면 끊긴 걸로 보고 다시 연결
+   - 화면으로 돌아오거나 인터넷이 다시 되면 바로 다시 연결 */
+const LIVE_SOCKS=new Set();
+function liveSocket(urls,{onOpen,onMsg,onStatus,binary,idle=20000}){
+  let ws=null,closed=false,wi=0,opened=false,timer=null,cto=null,last=Date.now();
+  const drop=()=>{if(ws){const w=ws;ws=null;w.onopen=w.onmessage=w.onclose=w.onerror=null;try{w.close()}catch(_){}}};
   const open=()=>{
-    if(closed)return;opened=false;
-    try{ws=new WebSocket(urls[wi%urls.length])}catch(e){timer=setTimeout(open,3000);return}
-    if(binary)ws.binaryType='arraybuffer';
-    ws.onopen=()=>{opened=true;onStatus?.(true);onOpen?.(ws)};
-    ws.onmessage=e=>{let d=e.data;if(typeof d!=='string')d=new TextDecoder().decode(d);try{onMsg(JSON.parse(d))}catch(_){}};
-    ws.onclose=()=>{onStatus?.(false);if(closed)return;if(!opened)wi++;timer=setTimeout(open,opened?1500:3000)};
-    ws.onerror=()=>{};
+    if(closed)return;clearTimeout(timer);clearTimeout(cto);opened=false;drop();
+    let me;try{me=ws=new WebSocket(urls[wi%urls.length])}catch(e){wi++;timer=setTimeout(open,2000);return}
+    if(binary)me.binaryType='arraybuffer';
+    cto=setTimeout(()=>{if(ws===me&&!opened){wi++;drop();onStatus?.(false);timer=setTimeout(open,300)}},7000);
+    me.onopen=()=>{opened=true;last=Date.now();clearTimeout(cto);onStatus?.(true);onOpen?.(me)};
+    me.onmessage=e=>{last=Date.now();let d=e.data;if(typeof d!=='string')d=new TextDecoder().decode(d);try{onMsg(JSON.parse(d))}catch(_){}};
+    me.onclose=()=>{if(ws!==me)return;ws=null;clearTimeout(cto);onStatus?.(false);if(closed)return;if(!opened)wi++;timer=setTimeout(open,opened?1500:2000)};
+    me.onerror=()=>{};
   };
-  open();
-  return {close(){closed=true;clearTimeout(timer);clearInterval(ping);try{ws&&ws.close()}catch(_){}},send(m){try{ws&&ws.readyState===1&&ws.send(m)}catch(_){}}};
+  const re=()=>{if(closed)return;onStatus?.(false);open()};
+  const wd=setInterval(()=>{if(!closed&&!document.hidden&&opened&&Date.now()-last>idle)re()},4000);
+  const S={close(){closed=true;clearTimeout(timer);clearTimeout(cto);clearInterval(wd);LIVE_SOCKS.delete(S);drop()},
+    send(m){try{ws&&ws.readyState===1&&ws.send(m)}catch(_){}},
+    kick(){if(!closed&&(!opened||Date.now()-last>3000))re()},
+    age(){return Date.now()-last}};
+  LIVE_SOCKS.add(S);open();return S;
 }
+const kickSockets=()=>LIVE_SOCKS.forEach(s=>s.kick());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)kickSockets()});
+addEventListener('online',kickSockets);addEventListener('pageshow',e=>{if(e.persisted)kickSockets()});
 
 // ── 코인 / 미국 주식 구분 ──
 // 선물: 거래소 정보의 contractType 'TRADIFI_PERPETUAL'(전통자산 무기한 계약)이면 주식·원자재·외환 쪽
@@ -1791,6 +1806,10 @@ class BinanceFeed{
     const a=await this.rest(q);
     return a.map(k=>({t:k[0]/1000,o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}));
   }
+  async recent(sym,iv,n=3){   // 최근 봉 몇 개 (실시간 연결이 멈췄을 때 채우기용)
+    const a=await this.rest(`${this.kpath}?symbol=${sym}&interval=${iv}&limit=${Math.min(n,this.lim)}`);
+    return a.map(k=>({t:k[0]/1000,o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}));
+  }
   live(sym,iv,{onBar,onStatus}){
     return liveSocket(this.wss.map(u=>u+'ws/'+sym.toLowerCase()+'@kline_'+iv),{onStatus,
       onMsg:m=>{const k=m.k;if(k)onBar({t:k.t/1000,o:+k.o,h:+k.h,l:+k.l,c:+k.c,v:+k.v})}});
@@ -1841,14 +1860,18 @@ class UpbitFeed{
     const m=new Map();for(const b of out)m.set(b.t,b);
     return [...m.values()].sort((a,b)=>a.t-b.t);
   }
+  async recent(sym,iv,n=3){
+    const a=await jget(`${this.base}candles/${UPU[iv]}?market=${sym}&count=${Math.min(n,200)}`);
+    return a.map(c=>({t:Date.parse(c.candle_date_time_utc+'Z')/1000,o:c.opening_price,h:c.high_price,l:c.low_price,c:c.trade_price,v:c.candle_acc_trade_volume})).sort((x,y)=>x.t-y.t);
+  }
   live(sym,iv,{onTrade,onStatus}){
-    return liveSocket([this.ws],{binary:true,onStatus,
+    return liveSocket([this.ws],{binary:true,idle:60000,onStatus,
       onOpen:ws=>ws.send(JSON.stringify([{ticket:'cc-'+uid()},{type:'trade',codes:[sym]}])),
       onMsg:m=>{if(m.type==='trade'&&m.code===sym)onTrade(m.trade_price,m.trade_volume,m.trade_timestamp/1000)}});
   }
   watch(syms,onTick){
     if(!syms.length)return {close(){}};
-    return liveSocket([this.ws],{binary:true,
+    return liveSocket([this.ws],{binary:true,idle:60000,
       onOpen:ws=>ws.send(JSON.stringify([{ticket:'cw-'+uid()},{type:'ticker',codes:syms}])),
       onMsg:m=>{if(m.type==='ticker')onTick(m.code,{p:m.trade_price,chg:m.signed_change_rate*100,hi:m.high_price,lo:m.low_price,vol:m.acc_trade_price_24h})}});
   }
@@ -1983,7 +2006,31 @@ function toast(html,kind='',ms=4000){
   const t=document.createElement('div');t.className='toast '+kind;t.innerHTML=html;$('#toasts').appendChild(t);
   const rm=()=>t.remove();t.onclick=rm;if(ms)setTimeout(rm,ms);
 }
-function setConn(ok){$('#conn').classList.toggle('ok',ok);$('#conn').title=ok?'실시간 연결됨':'연결 끊김 — 재연결 중'}
+let wsOk=false,liveT=0,polling=false,pollT=0,syncBusy=false;
+function setConn(ok){wsOk=ok;updConn()}
+function updConn(){const c=$('#conn');if(!c)return;const now=Date.now(),live=wsOk&&now-liveT<8000,pol=polling&&now-pollT<8000;
+  c.classList.toggle('ok',live);c.classList.toggle('poll',!live&&pol);
+  c.title=live?'실시간 연결됨':pol?'실시간 연결이 멈춰서 2~3초마다 직접 가져오는 중 (다시 연결 시도 중)':'연결 끊김 — 재연결 중'}
+/* 실시간 연결이 멈추면(휴대폰에서 자주 생김) 거래소에서 최근 봉을 직접 가져와 채움.
+   화면으로 돌아왔을 때 비어 있던 동안의 봉도 한 번에 채움 */
+async function resync(){
+  const f=FEEDS[S.ex];if(!f?.recent||!ch.bars.length||syncBusy||S.ex==='demo')return;
+  const tok=loadTok,I=IVMAP[S.iv],lastT=ch.bars[ch.bars.length-1].t;
+  const n=Math.min(500,Math.max(3,Math.ceil((Date.now()/1000-lastT)/I.sec)+2));
+  syncBusy=true;
+  try{const a=await f.recent(S.sym,S.iv,n);if(tok!==loadTok||!a?.length)return;
+    let ch_=false;
+    for(const b of a){const B=ch.bars,k=B.length,L=B[k-1];if(!(b.c>0))continue;
+      if(b.t===L.t){B[k-1]=b;ch_=true}else if(b.t>L.t){B.push(b);ch.onAppend(k);ch_=true}}
+    pollT=Date.now();if(ch_)afterTick(tok,ch.bars[ch.bars.length-1].c);
+  }catch(e){}finally{syncBusy=false;updConn()}
+}
+setInterval(()=>{
+  if(document.hidden||S.ex==='demo'||!ch.bars.length){polling=false;return}
+  const stale=Date.now()-liveT>6000;polling=stale;if(stale)resync();updConn();
+},2500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.ex!=='demo'){liveT=0;resync()}});
+addEventListener('online',()=>{if(S.ex!=='demo')resync()});
 const hueOf=s=>{let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h};
 const COINCOL={BTC:'#f7931a',ETH:'#627eea',XRP:'#23292f',SOL:'#9945ff',DOGE:'#c2a633',BNB:'#f3ba2f',ADA:'#0033ad',USDT:'#26a17b'};
 const coinCol=b=>COINCOL[b]||`hsl(${hueOf(b)},55%,45%)`;
@@ -2037,8 +2084,9 @@ async function loadChart(){
   liveSub=feed.live(S.sym,S.iv,{
     onBar:b=>onBar(tok,b),
     onTrade:(p,v,ts)=>onTrade(tok,p,v,ts),
-    onStatus:ok=>{if(tok===loadTok)setConn(ok)}
+    onStatus:ok=>{if(tok!==loadTok)return;const was=wsOk;setConn(ok);if(ok&&!was&&ch.bars.length)resync()}   // 다시 붙으면 빈 구간 채움
   });
+  liveT=Date.now();
 }
 function afterTick(tok,price){
   if(ch.bars.length===1){ch.prec=guessPrec(ch.bars);$('#loading').hidden=true}
@@ -2046,13 +2094,13 @@ function afterTick(tok,price){
   checkAlerts(S.ex,S.sym,price);
 }
 function onBar(tok,b){
-  if(tok!==loadTok)return;
+  if(tok!==loadTok)return;liveT=Date.now();
   const B=ch.bars,n=B.length,L=B[n-1];
   if(L&&b.t===L.t)B[n-1]=b;else if(!L||b.t>L.t){B.push(b);ch.onAppend(n)}else return;
   afterTick(tok,b.c);
 }
 function onTrade(tok,p,v,ts){
-  if(tok!==loadTok)return;
+  if(tok!==loadTok)return;liveT=Date.now();
   const t=bucket(ts,IVMAP[S.iv]),B=ch.bars,n=B.length,L=B[n-1];
   if(L&&t===L.t){L.h=Math.max(L.h,p);L.l=Math.min(L.l,p);L.c=p;L.v+=v}
   else if(!L||t>L.t){B.push({t,o:p,h:p,l:p,c:p,v});ch.onAppend(n)}
