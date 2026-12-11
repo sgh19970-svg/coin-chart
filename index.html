@@ -55,7 +55,8 @@ html.embed #top{padding:0 4px}html.embed #indBtn span,html.embed #cmpBtn span{di
 .lmore{position:absolute;right:-1px;top:50%;transform:translateY(-50%);width:9px;height:20px;display:grid;place-items:center;color:var(--tx2);opacity:0;border-radius:3px}
 .lg:hover .lmore{opacity:1}.lmore:hover{background:var(--p2);color:var(--tx)}
 .lsep{width:28px;height:1px;background:var(--line2);margin:6px 0;flex:none}
-.lbtn{flex:none}
+.lbtn{flex:none;position:relative}
+.lalk{position:absolute;right:1px;bottom:1px;width:13px;height:13px;border-radius:3px;background:var(--bg);color:#f7c948;display:grid;place-items:center}
 /* 세로가 짧은 화면(휴대폰): 왼쪽 도구 줄을 촘촘하게 */
 @media (max-height:760px){.lbtn{width:34px;height:29px}.lbtn svg{width:24px;height:24px}.lsep{margin:3px 0}#left{padding:3px 0;gap:1px}}
 @media (max-height:560px){.lbtn{height:25px}.lbtn svg{width:20px;height:20px}.lsep{margin:1px 0}}
@@ -221,6 +222,7 @@ body.wdragging,body.wdragging *{cursor:grabbing!important;user-select:none}
 .frm input[type=checkbox]{width:18px;height:18px;accent-color:var(--ac)}
 .menu{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:4px 0;min-width:200px;box-shadow:0 10px 30px rgba(0,0,0,.45);max-height:80vh;overflow-y:auto}
 .mi{display:flex;align-items:center;gap:10px;height:34px;padding:0 14px;cursor:pointer;white-space:nowrap}.mi:hover{background:var(--p2)}.mi.on{color:var(--ac)}.mi.dis{opacity:.4;pointer-events:none}
+.mi .mlock{margin-left:auto;color:var(--tx2);width:26px;height:26px;display:grid;place-items:center;border-radius:5px;opacity:.55}.mi .mlock:hover{background:var(--line2);opacity:1}.mi .mlock.on{color:#f7c948;opacity:1}.mi kbd+.mlock{margin-left:6px}
 .mi .star{margin-left:auto;color:var(--tx2);width:22px;height:22px;display:grid;place-items:center}.mi .star.on{color:#f7c948}
 .msep{height:1px;background:var(--line2);margin:4px 0}
 .mhd{padding:6px 14px 2px;color:var(--tx2);font-size:11px}
@@ -1466,6 +1468,7 @@ class Drawings{
   }
   finish(){
     const d=this.creating;this.creating=null;this.step=0;
+    if(this.app.autoLock?.[d.type])d.locked=true;   // 자동 잠금 켜진 도구
     this.pushHist(this.snapBefore);this.save();this.select(d.id);
     if(!this.app.keepDrawing)this.app.setTool(null);
     this.ch.dirty=true;
@@ -2137,6 +2140,8 @@ const saveAlerts=()=>store.set('alerts',ALERTS);
 const ch=new Chart($('#chartWrap'));
 const normMag=v=>v==='weak'||v==='strong'?v:v===true?'weak':'off';
 const app={ch,tool:null,magnet:normMag(store.get('magnet','off')),magMode:store.get('magMode','weak'),keepDrawing:false};
+// 선 도구별 자동 잠금 (그은 선을 바로 잠가서 실수로 안 움직이게)
+const AUTOLOCK=store.get('autoLock',{})||{};app.autoLock=AUTOLOCK;
 const dr=new Drawings(ch,app);app.dr=dr;
 let needCompute=true,liveSub=null,loadTok=0,hasMore=true,loadingMore=false,watchers={},watchKey='';
 
@@ -2168,12 +2173,13 @@ function closeMenu(){if(curMenu){curMenu.remove();curMenu=null}}
 function menu(x,y,items){
   closeMenu();const m=document.createElement('div');m.className='menu';
   m.innerHTML=items.map((it,i)=>it==='-'?'<div class="msep"></div>':it.head?`<div class="mhd">${esc(it.head)}</div>`:
-    `<div class="mi${it.on?' on':''}${it.dis?' dis':''}" data-i="${i}">${it.icon?ico(it.icon,20):''}<span>${esc(it.label)}</span>${it.key?`<kbd>${it.key}</kbd>`:''}${it.star!=null?`<span class="star${it.star?' on':''}" data-star="${i}">${ico('star',16)}</span>`:''}</div>`).join('');
+    `<div class="mi${it.on?' on':''}${it.dis?' dis':''}" data-i="${i}">${it.icon?ico(it.icon,20):''}<span>${esc(it.label)}</span>${it.key?`<kbd>${it.key}</kbd>`:''}${it.star!=null?`<span class="star${it.star?' on':''}" data-star="${i}">${ico('star',16)}</span>`:''}${it.lock!=null?`<span class="mlock${it.lock?' on':''}" data-lock="${i}" title="${it.lock?'자동 잠금 켜짐 — 그은 선이 바로 잠겨요 (누르면 끔)':'누르면 이 도구로 그은 선을 자동으로 잠가요'}">${ico(it.lock?'lock':'unlock',16)}</span>`:''}</div>`).join('');
   $('#menuRoot').appendChild(m);
   const r=m.getBoundingClientRect();m.style.left=clamp(x,4,innerWidth-r.width-4)+'px';m.style.top=clamp(y,4,innerHeight-r.height-4)+'px';
   m.addEventListener('pointerdown',e=>e.stopPropagation());
   m.addEventListener('click',e=>{
     const st=e.target.closest('[data-star]');if(st){items[+st.dataset.star].onStar?.();return}
+    const lk=e.target.closest('[data-lock]');if(lk){const it=items[+lk.dataset.lock];it.lock=!!it.onLock?.();lk.classList.toggle('on',it.lock);lk.innerHTML=ico(it.lock?'lock':'unlock',16);lk.title=it.lock?'자동 잠금 켜짐 — 그은 선이 바로 잠겨요 (누르면 끔)':'누르면 이 도구로 그은 선을 자동으로 잠가요';return}
     const el=e.target.closest('.mi');if(!el)return;const it=items[+el.dataset.i];closeMenu();it.fn?.();
   });
   curMenu=m;
@@ -2466,7 +2472,7 @@ function renderLeft(){
   let h=GROUPS.map(g=>{
     const t=g.items.includes(cur)?cur:(S.groups[g.id]||g.items[0]);
     const on=g.items.includes(cur);
-    return `<div class="lg"><button class="lbtn${on?' on':''}" data-tool="${t}" title="${esc(toolName(t))}${TOOLS[t]?.key?' ('+TOOLS[t].key+')':''}">${ico(tIco(t),28)}</button>${g.items.length>1?`<button class="lmore" data-g="${g.id}" title="더 보기">${ico('chevr',12)}</button>`:''}</div>`;
+    return `<div class="lg"><button class="lbtn${on?' on':''}" data-tool="${t}" title="${esc(toolName(t))}${TOOLS[t]?.key?' ('+TOOLS[t].key+')':''}${AUTOLOCK[t]?' · 자동 잠금':''}">${ico(tIco(t),28)}${AUTOLOCK[t]?`<span class="lalk">${ico('lock',11)}</span>`:''}</button>${g.items.length>1?`<button class="lmore" data-g="${g.id}" title="더 보기">${ico('chevr',12)}</button>`:''}</div>`;
   }).join('');
   h+=`<div class="lsep"></div>
   <div class="lg"><button class="lbtn${app.tool==='measure'?' on':''}" data-tool="measure" title="재기 (Shift+클릭)">${ico('ruler',28)}</button></div>
@@ -2519,7 +2525,8 @@ $('#left').addEventListener('click',e=>{
   const lm=e.target.closest('[data-labm]');if(lm){labMenu(lm);return}
   const m=e.target.closest('.lmore');
   if(m){const g=GROUPS.find(x=>x.id===m.dataset.g),r=m.getBoundingClientRect();
-    menu(r.right+6,r.top-4,g.items.map(t=>({label:toolName(t),icon:tIco(t),key:TOOLS[t]?.key,on:(app.tool||S.cursor)===t,fn:()=>setTool(t)})));return}
+    menu(r.right+6,r.top-4,g.items.map(t=>({label:toolName(t),icon:tIco(t),key:TOOLS[t]?.key,on:(app.tool||S.cursor)===t,fn:()=>setTool(t),
+      lock:g.id==='lines'?!!AUTOLOCK[t]:null,onLock:()=>{AUTOLOCK[t]=!AUTOLOCK[t];if(!AUTOLOCK[t])delete AUTOLOCK[t];store.set('autoLock',AUTOLOCK);renderLeft();toast(`${esc(toolName(t))}: 자동 잠금 ${AUTOLOCK[t]?'켬 — 그을 때마다 바로 잠겨요':'끔'}`,'',1500);return !!AUTOLOCK[t]}})));return}
   const b=e.target.closest('[data-tool]');if(b){const t=b.dataset.tool;setTool(app.tool===t?null:t);return}
   const tg=e.target.closest('[data-tg]');if(!tg)return;
   const k=tg.dataset.tg;
