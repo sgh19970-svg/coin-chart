@@ -65,7 +65,7 @@ html.embed #top{padding:0 4px}html.embed #indBtn span,html.embed #cmpBtn span{di
 #leftWrap>#left{flex:1;min-height:0}
 #leftMore{position:absolute;left:0;right:0;bottom:0;height:26px;display:none;place-items:end center;padding-bottom:2px;pointer-events:none;background:linear-gradient(transparent,var(--bg) 70%);color:var(--tx2);font-size:11px}
 #leftWrap.more #leftMore{display:grid}
-@media (hover:none){.lmore{opacity:1}}
+@media (hover:none),(any-pointer:coarse){.lmore{opacity:1}}
 #chartBox{position:relative;background:var(--bg);overflow:hidden;min-width:0}
 #chartWrap{position:absolute;inset:0}
 #chartWrap canvas{position:absolute;left:0;top:0;touch-action:none}
@@ -2524,21 +2524,27 @@ $('#left').addEventListener('click',e=>{
     menu(r.right+6,r.top-4,[{head:'자석 모드'},{label:'약한 자석 — 가까울 때만 붙기',icon:'magnet',on:app.magnet==='weak',fn:()=>set('weak')},{label:'강한 자석 — 항상 시고저종에 붙기',icon:'magnet2',on:app.magnet==='strong',fn:()=>set('strong')},'-',{label:'자석 끄기',dis:app.magnet==='off',fn:()=>{app.magnet='off';store.set('magnet','off');renderLeft()}}]);return}
   const lm=e.target.closest('[data-labm]');if(lm){labMenu(lm);return}
   const m=e.target.closest('.lmore');
-  if(m){const g=GROUPS.find(x=>x.id===m.dataset.g),r=m.getBoundingClientRect();
-    menu(r.right+6,r.top-4,g.items.map(t=>({label:toolName(t),icon:tIco(t),key:TOOLS[t]?.key,on:(app.tool||S.cursor)===t,fn:()=>setTool(t),
-      lock:g.id==='lines'?!!AUTOLOCK[t]:null,onLock:()=>{AUTOLOCK[t]=!AUTOLOCK[t];if(!AUTOLOCK[t])delete AUTOLOCK[t];store.set('autoLock',AUTOLOCK);renderLeft();toast(`${esc(toolName(t))}: 자동 잠금 ${AUTOLOCK[t]?'켬 — 그을 때마다 바로 잠겨요':'끔'}`,'',1500);return !!AUTOLOCK[t]}})));return}
-  const b=e.target.closest('[data-tool]');if(b){const t=b.dataset.tool;setTool(app.tool===t?null:t);return}
+  if(m){groupMenu(GROUPS.find(x=>x.id===m.dataset.g),m);return}
+  const b=e.target.closest('[data-tool]');
+  if(b&&leftPtr!=='mouse'){const g=GROUPS.find(x=>x.items.includes(b.dataset.tool));if(g&&g.items.length>1){groupMenu(g,b);return}}   // 손가락: 누르면 고를 수 있는 도구 목록
+  if(b){const t=b.dataset.tool;setTool(app.tool===t?null:t);return}
   const tg=e.target.closest('[data-tg]');if(!tg)return;
+  leftTg(tg);
+});
+function groupMenu(g,el){const r=el.getBoundingClientRect();
+    menu(r.right+6,r.top-4,g.items.map(t=>({label:toolName(t),icon:tIco(t),key:TOOLS[t]?.key,on:(app.tool||S.cursor)===t,fn:()=>setTool(t),
+      lock:g.id==='lines'?!!AUTOLOCK[t]:null,onLock:()=>{AUTOLOCK[t]=!AUTOLOCK[t];if(!AUTOLOCK[t])delete AUTOLOCK[t];store.set('autoLock',AUTOLOCK);renderLeft();toast(`${esc(toolName(t))}: 자동 잠금 ${AUTOLOCK[t]?'켬 — 그을 때마다 바로 잠겨요':'끔'}`,'',1500);return !!AUTOLOCK[t]}})).concat(leftPtr!=='mouse'&&g.items.includes(app.tool)?['-',{label:'그리기 그만 (선택 해제)',icon:'close',fn:()=>setTool(null)}]:[]))}
+function leftTg(tg){
   const k=tg.dataset.tg;
   if(k==='magnet'){app.magnet=app.magnet==='off'?app.magMode:'off';store.set('magnet',app.magnet)}
   else if(k==='keep')app.keepDrawing=!app.keepDrawing;
   else if(k==='lock')dr.lockAll=!dr.lockAll;
   else if(k==='hide'){dr.hideAll=!dr.hideAll;dr.select(null)}
-  else if(k==='lab'){if(leftPtr==='touch'){labMenu(tg);return}labCmd('open','sr');return}
+  else if(k==='lab'){if(leftPtr!=='mouse'){labMenu(tg);return}labCmd('open','sr');return}
   else if(k==='stat'){labCmd('stat');return}
   else if(k==='trash'){const r=tg.getBoundingClientRect();menu(r.right+6,r.top-4,[{label:`이 심볼의 드로잉 모두 삭제 (${dr.list.length}개)`,icon:'trash',fn:()=>dr.removeAll()},{label:'모든 지표 삭제',fn:removeAllInds}]);return}
   renderLeft();ch.dirty=true;
-});
+}
 function setTool(t){
   if(t&&!EMBED&&ACTIVE>1&&cellWin(ACTIVE)){cellWin(ACTIVE).postMessage({cc:'tool',t},'*');return}   // 선택된 칸에 그리기
   if(t&&CURSORS[t]){S.cursor=t;ch.opt.cursor=t;app.tool=null}
