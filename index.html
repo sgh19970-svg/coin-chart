@@ -56,6 +56,15 @@ html.embed #top{padding:0 4px}html.embed #indBtn span,html.embed #cmpBtn span{di
 .lg:hover .lmore{opacity:1}.lmore:hover{background:var(--p2);color:var(--tx)}
 .lsep{width:28px;height:1px;background:var(--line2);margin:6px 0;flex:none}
 .lbtn{flex:none;position:relative}
+.lnum{position:absolute;right:1px;bottom:1px;min-width:12px;height:12px;padding:0 2px;border-radius:3px;background:var(--bg);color:var(--ac);font-size:9.5px;font-weight:700;line-height:12px;text-align:center}
+#measBar{position:absolute;left:50%;bottom:40px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:6px;max-width:calc(100% - 16px);padding:6px 8px;border-radius:9px;background:var(--panel);border:1px solid var(--line2);box-shadow:0 6px 20px rgba(0,0,0,.45);font-size:12.5px;white-space:nowrap}
+#measBar[hidden]{display:none}
+#measBar b{color:#5b8cff;font-weight:600}
+#measBar .mbt{color:var(--tx2);overflow:hidden;text-overflow:ellipsis}
+#measBar button{height:32px;padding:0 10px;border-radius:6px;background:var(--p2);color:var(--tx);flex:none}
+#measBar button:hover:not(:disabled){background:var(--line2)}#measBar button:disabled{opacity:.35}
+#measBar [data-mf]{background:var(--ac);color:#fff}
+@media(max-width:600px){#measBar .mbt{display:none}#measBar{bottom:34px}}
 .lalk{position:absolute;right:1px;bottom:1px;width:13px;height:13px;border-radius:3px;background:var(--bg);color:#f7c948;display:grid;place-items:center}
 /* 세로가 짧은 화면(휴대폰): 왼쪽 도구 줄을 촘촘하게 */
 @media (max-height:760px){.lbtn{width:34px;height:29px}.lbtn svg{width:24px;height:24px}.lsep{margin:3px 0}#left{padding:3px 0;gap:1px}}
@@ -298,7 +307,7 @@ html.embed #rpBtn,html.embed #topMore{display:none!important}
  <main id="chartBox">
   <div id="chartWrap"></div>
   <div id="legend"></div>
-  <div id="paneLegends"></div>
+  <div id="paneLegends"></div><div id="measBar" hidden></div>
   <div id="dtb" class="dtb" hidden></div>
   <div id="loading">불러오는 중…</div>
  </main>
@@ -1366,6 +1375,7 @@ function defStyle(type){
   if(type==='ray')s.extR=true;
   if(type==='ext'){s.extL=s.extR=true}
   if(LINE_ONLY.includes(type)){s.c='#ffffff';s.w=3}
+  if(type==='hline'){s.dot=true;s.dc='#ffeb3b';s.dr=5}   // 수평선 기준점(그을 때 누른 자리) 동그라미
   if(type==='fib'){s.c='#787b86';s.w=1;s.lv='0, 0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.618, 2.618';s.extR=false}
   if(type==='fibext'){s.c='#787b86';s.w=1;s.lv='0, 0.382, 0.618, 1, 1.618, 2.618'}
   if(type==='fibch'){s.ver=2;s.c='#787b86';s.w=1;s.levels=FIBCH_LV.map(([v,on])=>({v,on,c:fibChCol(v)}));s.extL=s.extR=true;s.fill=true;s.bgA=10;s.showLv=true;s.lvFmt='v';s.showPr=false;s.lh='left';s.lvv='middle';s.fs=12}
@@ -1425,11 +1435,15 @@ class Drawings{
   down(x,y,e){
     this.downXY={x,y};this.moved=false;
     if(this.meas){
+      if(!this.meas.done&&this.meas.touch){this.meas.pts.push(this.pt(x,y));this.meas.hold=true;this.ch.dirty=true;return true}   // 손가락: 누른 채 맞추고 떼면 찍힘
       if(!this.meas.done){const P=this.meas.pts,q=this.pt(x,y);P[P.length-1]=q;if(P.length<this.meas.n)P.push({...q});else{this.meas.done=true;this.endMeasTool()}this.ch.dirty=true;return true}
       this.meas=null;this.ch.dirty=true;
       if(!isMeasT(this.app.tool)&&!e?.shiftKey)return true;
     }
-    if(isMeasT(this.app.tool)||(e?.shiftKey&&!TOOLS[this.app.tool])){const q=this.pt(x,y);this.meas={pts:[q,{...q}],n:this.app.tool==='measure2'?3:2,done:false,x0:x,y0:y};this.select(null);this.ch.dirty=true;return true}
+    if(isMeasT(this.app.tool)||(e?.shiftKey&&!TOOLS[this.app.tool])){const q=this.pt(x,y),n=this.app.tool==='measure2'?(this.app.measN||2)+1:2;
+      if(e?.pointerType==='touch')this.meas={pts:[q],n,done:false,touch:true,hold:true,multi:this.app.tool==='measure2'};
+      else this.meas={pts:[q,{...q}],n,done:false,x0:x,y0:y,multi:this.app.tool==='measure2'};
+      this.select(null);this.ch.dirty=true;return true}
     const tool=this.app.tool;
     if(TOOLS[tool])return this.createDown(x,y,e);
     if(this.hideAll){this.select(null);return false}
@@ -1485,8 +1499,12 @@ class Drawings{
   /* 이동 */
   endMeasTool(){if(isMeasT(this.app.tool))this.app.setTool(null)}
   clearMeas(){if(this.meas){this.meas=null;this.ch.dirty=true}}
+  measFixed(){const M=this.meas;if(!M)return 0;return M.touch||M.done?M.pts.length:M.pts.length-1}   // 찍힌 점 수
+  measUndo(){const M=this.meas;if(!M||M.done)return;const P=M.pts;
+    if(M.touch){P.pop();if(!P.length)this.meas=null}else{if(P.length>2)P.splice(P.length-2,1);else this.meas=null}this.ch.dirty=true}
+  measFinish(){const M=this.meas;if(!M||M.done)return;if(!M.touch)M.pts.pop();if(M.pts.length<2){this.meas=null}else M.done=true;this.endMeasTool();this.ch.dirty=true}
   move(x,y,e){
-    if(this.meas&&!this.meas.done){const P=this.meas.pts;P[P.length-1]=this.pt(x,y);this.ch.dirty=true;return}
+    if(this.meas&&!this.meas.done){if(this.meas.touch&&!this.meas.hold)return;const P=this.meas.pts;P[P.length-1]=this.pt(x,y);this.ch.dirty=true;return}
     if(this.creating){this.createMove(x,y,e);return}
     const m=this.moving;if(!m)return;
     if(!this.moved&&Math.hypot(x-this.downXY.x,y-this.downXY.y)<3)return;this.moved=true;
@@ -1508,13 +1526,14 @@ class Drawings{
     }
   }
   up(x,y){
+    if(this.meas&&!this.meas.done&&this.meas.touch){const M=this.meas;M.hold=false;if(M.pts.length>=M.n){M.done=true;this.endMeasTool()}this.ch.dirty=true;return}
     if(this.meas&&!this.meas.done){const P=this.meas.pts;if(P.length===2&&Math.hypot(x-this.meas.x0,y-this.meas.y0)>6){if(this.meas.n>2)P.push({...P[1]});else{this.meas.done=true;this.endMeasTool()}this.ch.dirty=true}return}
     if(this.creating){this.createUp(x,y);return}
     const m=this.moving;if(!m)return;this.moving=null;
     if(this.moved){this.pushHist(m.snap);this.save();this.selSnap=this.snap();this.selDirty=false}
   }
   hover(x,y){
-    if(this.meas&&!this.meas.done){const P=this.meas.pts;P[P.length-1]=this.pt(x,y);this.ch.dirty=true;return 'crosshair'}
+    if(this.meas&&!this.meas.done){if(this.meas.touch)return 'crosshair';const P=this.meas.pts;P[P.length-1]=this.pt(x,y);this.ch.dirty=true;return 'crosshair'}
     if(isMeasT(this.app.tool))return 'crosshair';
     if(this.creating){this.createMove(x,y);return 'crosshair'}
     if(TOOLS[this.app.tool]){this.ghost=GHOST.includes(this.app.tool)?{type:this.app.tool,pts:[this.pt(x,y)],s:this.styleFor(this.app.tool)}:null;this.ch.dirty=true;return 'crosshair'}
@@ -1641,6 +1660,7 @@ class Drawings{
           const ang=Math.atan2(G[1].y-G[0].y,G[1].x-G[0].x),mx=(G[0].x+G[1].x)/2,my=(G[0].y+G[1].y)/2;c.save();c.translate(mx,my);c.rotate(Math.abs(ang)>Math.PI/2?ang+Math.PI:ang);c.fillText(s.text,0,-4);c.restore()}
         break}
       case 'hline':{const y=Math.round(G[0].y)+.5;line({x:0,y},{x:ch.plotW,y});
+        if(s.dot!==false){const r=+s.dr||5,x=G[0].x;if(x>=-r&&x<=ch.plotW+r){c.save();c.setLineDash([]);c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=s.dc||'#ffeb3b';c.fill();c.lineWidth=1.5;c.strokeStyle='rgba(0,0,0,.65)';c.stroke();c.restore()}}
         if(s.text){c.setLineDash([]);c.font='13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif';c.textAlign='right';c.textBaseline='bottom';c.fillText(s.text,ch.plotW-8,y-3)}break}
       case 'hray':{const y=Math.round(G[0].y)+.5;line({x:G[0].x,y},{x:ch.plotW,y});break}
       case 'crossl':{const y=Math.round(G[0].y)+.5;line({x:0,y},{x:ch.plotW,y});break}
@@ -1728,7 +1748,7 @@ class Drawings{
   }
   axisLabels(){
     const out=[];
-    if(this.meas){const P=this.meas.pts;P.forEach((q,i)=>{const r=i?P[i-1]:P[1];out.push({p:q.p,bg:(i?q.p>=r.p:r.p>=q.p)?'#2962ff':'#f23645'})})}
+    if(this.meas){const P=this.meas.pts;P.forEach((q,i)=>{const r=i?P[i-1]:(P[1]||q);out.push({p:q.p,bg:(i?q.p>=r.p:r.p>=q.p)?'#2962ff':'#f23645'})})}
     if(this.hideAll)return out;
     for(const d of this.list){
       if(d.hidden)continue;
@@ -1742,7 +1762,7 @@ class Drawings{
   }
   timeLabels(){
     const out=[];
-    if(this.meas){const P=this.meas.pts;P.forEach((q,i)=>{const r=i?P[i-1]:P[1];out.push({t:q.t,bg:(i?q.p>=r.p:r.p>=q.p)?'#2962ff':'#f23645'})})}
+    if(this.meas){const P=this.meas.pts;P.forEach((q,i)=>{const r=i?P[i-1]:(P[1]||q);out.push({t:q.t,bg:(i?q.p>=r.p:r.p>=q.p)?'#2962ff':'#f23645'})})}
     if(this.hideAll)return out;
     for(const d of this.list){if(d.hidden)continue;
       if(d.type==='vline'||d.type==='crossl')out.push({t:d.pts[0].t,bg:d.s.c});
@@ -2145,6 +2165,7 @@ const normMag=v=>v==='weak'||v==='strong'?v:v===true?'weak':'off';
 const app={ch,tool:null,magnet:normMag(store.get('magnet','off')),magMode:store.get('magMode','weak'),keepDrawing:false};
 // 선 도구별 자동 잠금 (그은 선을 바로 잠가서 실수로 안 움직이게)
 const AUTOLOCK=store.get('autoLock',{})||{};app.autoLock=AUTOLOCK;
+app.measN=clamp(+store.get('measN',2)||2,2,6);   // 연속 재기 구간 수 (2~6)
 const dr=new Drawings(ch,app);app.dr=dr;
 let needCompute=true,liveSub=null,loadTok=0,hasMore=true,loadingMore=false,watchers={},watchKey='';
 
@@ -2350,7 +2371,7 @@ ch.hooks.drawMain=c=>{drawTVF(c);drawTVL(c);drawMix(c);drawSR(c);drawLabHint(c);
 ch.hooks.drawAll=c=>dr.renderAll(c);
 ch.hooks.axisLabels=()=>dr.axisLabels().concat(extAxis(),cmpAxisLabels(),tvlAxisLabels(),mixAxisLabels(),ALERTS.filter(a=>a.on&&a.ex===S.ex&&a.sym===S.sym).map(a=>({p:a.price,bg:'#ff9800'})));
 ch.hooks.timeLabels=()=>dr.timeLabels();
-ch.hooks.after=()=>{updateLegend();if(ch._axL!==ch.axL){ch._axL=ch.axL;$('#legend').style.left=(ch.axL+10)+'px';$('#paneLegends').style.left=ch.axL+'px'}};
+ch.hooks.after=()=>{updateLegend();measBar();if(ch._axL!==ch.axL){ch._axL=ch.axL;$('#legend').style.left=(ch.axL+10)+'px';$('#paneLegends').style.left=ch.axL+'px'}};
 ch.hooks.needMore=()=>loadMore();
 ch.hooks.scale=()=>updateScaleBtns();
 ch.hooks.anyDown=()=>closeMenu();
@@ -2479,7 +2500,7 @@ function renderLeft(){
   }).join('');
   h+=`<div class="lsep"></div>
   <div class="lg"><button class="lbtn${app.tool==='measure'?' on':''}" data-tool="measure" title="재기 (Shift+클릭)">${ico('ruler',28)}</button></div>
-  <div class="lg"><button class="lbtn${app.tool==='measure2'?' on':''}" data-tool="measure2" title="연속 재기 (점 3개: 1→2 구간, 2→3 구간)">${ico('ruler2',28)}</button></div>
+  <div class="lg"><button class="lbtn${app.tool==='measure2'?' on':''}" data-tool="measure2" title="연속 재기 (${app.measN}구간 · 점 ${app.measN+1}개)">${ico('ruler2',28)}<span class="lnum">${app.measN}</span></button><button class="lmore" data-measn title="연속 재기 구간 수">${ico('chevr',12)}</button></div>
   <div class="lg"><button class="lbtn${app.magnet!=='off'?' on':''}" data-tg="magnet" title="${app.magnet==='strong'?'강한 자석 켜짐':app.magnet==='weak'?'약한 자석 켜짐':'자석 꺼짐'} (누르면 켜기/끄기)">${ico((app.magnet==='off'?app.magMode:app.magnet)==='strong'?'magnet2':'magnet',28)}</button><button class="lmore" data-mag title="약하게 / 강하게">${ico('chevr',12)}</button></div>
   <div class="lg"><button class="lbtn${app.keepDrawing?' on':''}" data-tg="keep" title="그리기 모드 유지">${ico('keep',28)}</button></div>
   <div class="lg"><button class="lbtn${dr.lockAll?' on':''}" data-tg="lock" title="모든 드로잉 잠금">${ico(dr.lockAll?'lock':'unlock',28)}</button></div>
@@ -2526,6 +2547,8 @@ $('#left').addEventListener('click',e=>{
   if(mg){const r=mg.getBoundingClientRect();const set=v=>{app.magMode=v;store.set('magMode',v);app.magnet=v;store.set('magnet',v);renderLeft();ch.dirty=true};
     menu(r.right+6,r.top-4,[{head:'자석 모드'},{label:'약한 자석 — 가까울 때만 붙기',icon:'magnet',on:app.magnet==='weak',fn:()=>set('weak')},{label:'강한 자석 — 항상 시고저종에 붙기',icon:'magnet2',on:app.magnet==='strong',fn:()=>set('strong')},'-',{label:'자석 끄기',dis:app.magnet==='off',fn:()=>{app.magnet='off';store.set('magnet','off');renderLeft()}}]);return}
   const lm=e.target.closest('[data-labm]');if(lm){labMenu(lm);return}
+  const mn=e.target.closest('[data-measn]');if(mn){measMenu(mn);return}
+  const mb=e.target.closest('[data-tool="measure2"]');if(mb&&leftPtr!=='mouse'){measMenu(mb);return}
   const m=e.target.closest('.lmore');
   if(m){groupMenu(GROUPS.find(x=>x.id===m.dataset.g),m);return}
   const b=e.target.closest('[data-tool]');
@@ -2534,6 +2557,23 @@ $('#left').addEventListener('click',e=>{
   const tg=e.target.closest('[data-tg]');if(!tg)return;
   leftTg(tg);
 });
+function measMenu(el){const r=el.getBoundingClientRect();
+  menu(r.right+6,r.top-4,[{head:'연속 재기 — 몇 구간 잴까요?'},...[2,3,4,5,6].map(k=>({label:`${k}구간 (점 ${k+1}개)`,icon:'ruler2',on:app.measN===k,fn:()=>{app.measN=k;store.set('measN',k);setTool('measure2');renderLeft()}})),
+    ...(app.tool==='measure2'?['-',{label:'재기 그만',icon:'close',fn:()=>{dr.clearMeas();setTool(null)}}]:[])])}
+/* 연속 재기 도우미 막대: 몇 번째 구간인지 + 한 점 취소·여기서 끝·닫기 */
+$('#measBar').addEventListener('pointerdown',e=>e.stopPropagation());
+$('#measBar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.mu!=null)dr.measUndo();else if(b.dataset.mf!=null)dr.measFinish();else if(b.dataset.mx!=null){dr.clearMeas();if(isMeasT(app.tool))setTool(null)}
+  ch.dirty=true});
+function measBar(){
+  const M=dr.meas,show=!!(M&&!M.done&&(M.multi||M.touch)),b=$('#measBar');
+  if(!show){if(b)b.hidden=true;return}
+  const fixed=dr.measFixed(),seg=Math.max(0,fixed-1),N=M.n-1;
+  const tip=M.touch?(M.hold?'손가락을 움직여 맞추고 떼면 찍혀요':fixed?'다음 점을 눌러 맞추고 떼세요':'')
+    :(fixed===1&&seg===0?'다음 점을 클릭하세요':'다음 점을 클릭하세요');
+  const html=`<b>${M.multi?`연속 재기 ${seg}/${N}구간`:'재기'}</b><span class="mbt">${tip}</span><button data-mu ${fixed?'':'disabled'}>↶ 한 점 취소</button>${M.multi?`<button data-mf ${fixed>=2?'':'disabled'}>✓ 여기서 끝</button>`:''}<button data-mx title="그만">✕</button>`;
+  if(b.dataset.h!==html){b.innerHTML=html;b.dataset.h=html}b.hidden=false;
+}
 function groupMenu(g,el){const r=el.getBoundingClientRect();
     menu(r.right+6,r.top-4,g.items.map(t=>({label:toolName(t),icon:tIco(t),key:TOOLS[t]?.key,on:(app.tool||S.cursor)===t,fn:()=>setTool(t),
       lock:g.id==='lines'?!!AUTOLOCK[t]:null,onLock:()=>{AUTOLOCK[t]=!AUTOLOCK[t];if(!AUTOLOCK[t])delete AUTOLOCK[t];store.set('autoLock',AUTOLOCK);renderLeft();toast(`${esc(toolName(t))}: 자동 잠금 ${AUTOLOCK[t]?'켬 — 그을 때마다 바로 잠겨요':'끔'}`,'',1500);return !!AUTOLOCK[t]}})).concat(leftPtr!=='mouse'&&g.items.includes(app.tool)?['-',{label:'그리기 그만 (선택 해제)',icon:'close',fn:()=>setTool(null)}]:[]))}
@@ -3105,6 +3145,9 @@ function openDrawSettings(d){
   if(has('long','short'))f+=`<label>계좌 크기</label><input type="number" data-k="acct" data-n step="any" value="${s.acct}"><label>리스크 (%)</label><input type="number" data-k="risk" data-n step="any" value="${s.risk}">
     <label>진입가</label><input type="number" data-p="0" step="any" value="${+d.pts[0].p.toFixed(ch.prec)}"><label>목표가</label><input type="number" data-p="1" step="any" value="${+d.pts[1].p.toFixed(ch.prec)}"><label>손절가</label><input type="number" data-p="2" step="any" value="${+d.pts[2].p.toFixed(ch.prec)}">`;
   if(has('hline','hray','crossl'))f+=`<label>가격</label><input type="number" data-p="0" step="any" value="${+d.pts[0].p.toFixed(ch.prec)}">`;
+  if(has('hline'))f+=`<label>기준점 표시<br><span style="color:var(--tx2);font-size:11.5px">선을 그을 때 누른 자리에 동그라미</span></label><input type="checkbox" data-k="dot"${s.dot!==false?' checked':''}>
+    <label>기준점 색상</label><input type="color" data-k="dc" value="${toHex(s.dc||'#ffeb3b')}">
+    <label>기준점 크기</label><select data-k="dr" data-n>${[2,3,4,5,6,7,8,10,12].map(r=>`<option value="${r}"${(+s.dr||5)===r?' selected':''}>${r}</option>`).join('')}</select>`;
   const m=modal(toolName(t)+' 설정',`<div class="frm">${f}</div>`,{w:440,foot:'<button class="btn pri" data-ok>확인</button>'});
   $('[data-ok]',m.el).onclick=()=>m.close();
   m.el.addEventListener('input',e=>{
