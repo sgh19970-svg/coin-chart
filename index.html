@@ -17,7 +17,8 @@ svg{display:block;flex:none}
 kbd{font:11px/1 inherit;color:var(--tx2);margin-left:auto;padding-left:16px}
 #app{display:grid;grid-template-columns:48px minmax(0,1fr) var(--rw,320px) 44px;grid-template-rows:42px minmax(0,1fr) 32px;height:100vh;height:100dvh;gap:4px}
 #left{grid-column:1;grid-row:2/4}#chartBox{grid-column:2;grid-row:2}#bottom{grid-column:2;grid-row:3}#right{grid-column:3;grid-row:2/4}#strip{grid-column:4;grid-row:2/4}
-#app.norp{--rw:0px}#app.norp #right{display:none}
+#app.norp #right{display:none}
+@media(min-width:821px){#app.norp{grid-template-columns:48px minmax(0,1fr) 44px}#app.norp #strip{grid-column:3}}
 #cells{grid-column:2;grid-row:2/4;display:grid;gap:4px;min-width:0;min-height:0}
 #cells.L2h{grid-template-columns:1fr 1fr}#cells.L2v{grid-template-rows:1fr 1fr}
 #cells.L3,#cells.L4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}#cells.L3 .cell[data-cell="1"]{grid-row:1/3}
@@ -135,6 +136,7 @@ body.wdragging,body.wdragging *{cursor:grabbing!important;user-select:none}
 .wmr{display:flex;align-items:center;gap:6px}.wmr input{flex:1;min-width:0;height:32px}.wmr.cur input{border-color:var(--ac)}
 .wmr .wmc{color:var(--tx2);font-size:12px;width:46px;text-align:right}
 .wmr button{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;color:var(--tx2)}.wmr button:hover:not(:disabled){background:var(--p2);color:var(--tx)}.wmr button:disabled{opacity:.3}
+.spr .spn{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.spr .spn input{width:100%;height:30px}.spr .spd{color:var(--tx2);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .wmr button.sure{width:auto;padding:0 8px;background:var(--dn);color:#fff}
 .wcols{display:grid;grid-template-columns:minmax(0,1fr) 86px 64px;padding:6px 12px;color:var(--tx2);font-size:11.5px;flex:none}
 .wcols span:not(:first-child),.wrow span:not(:first-child){text-align:right}
@@ -480,6 +482,11 @@ const ICONS={
   layout2v:'<rect x="5" y="4" width="18" height="20" rx="2"/><path d="M5 14h18"/>',
   layout3:'<rect x="4" y="5" width="20" height="18" rx="2"/><path d="M13 5v18M13 14h11"/>',
   layout4:'<rect x="4" y="5" width="20" height="18" rx="2"/><path d="M14 5v18M4 14h20"/>',
+  layout5:'<rect x="4" y="5" width="20" height="18" rx="2"/><path d="M4 14h20M10.7 5v9M17.3 5v9M14 14v9"/>',
+  layout6:'<rect x="4" y="5" width="20" height="18" rx="2"/><path d="M4 14h20M10.7 5v18M17.3 5v18"/>',
+  layout7:'<rect x="4" y="5" width="20" height="18" rx="2"/><path d="M4 14h20M9 5v9M14 5v9M19 5v9M10.7 14v9M17.3 14v9"/>',
+  layout8:'<rect x="4" y="5" width="20" height="18" rx="2"/><path d="M4 14h20M9 5v18M14 5v18M19 5v18"/>',
+  save:'<path d="M6 5h13l4 4v14H6z"/><path d="M10 5v6h8V5M10 23v-7h9v7"/>',
   more:'<circle cx="7" cy="14" r="1.6" fill="currentColor"/><circle cx="14" cy="14" r="1.6" fill="currentColor"/><circle cx="21" cy="14" r="1.6" fill="currentColor"/>',
   compare:'<path d="M4 20l6-7 4 4 9-10"/><path d="M4 15l6-4 4 2 9-6" stroke-dasharray="2.5 2.5" opacity=".75"/>',
     fx:'<path d="M5 22c3 0 3-3 4-9s1.5-8 5-8M5 12h8"/><path d="M15 14l7 8M22 14l-7 8"/>',
@@ -2588,8 +2595,13 @@ function leftTg(tg){
   else if(k==='trash'){const r=tg.getBoundingClientRect();menu(r.right+6,r.top-4,[{label:`이 심볼의 드로잉 모두 삭제 (${dr.list.length}개)`,icon:'trash',fn:()=>dr.removeAll()},{label:'모든 지표 삭제',fn:removeAllInds}]);return}
   renderLeft();ch.dirty=true;
 }
-function setTool(t){
-  if(t&&!EMBED&&ACTIVE>1&&cellWin(ACTIVE)){cellWin(ACTIVE).postMessage({cc:'tool',t},'*');return}   // 선택된 칸에 그리기
+/* 화면 나누기: 고른 도구(선·자·커서)는 모든 칸에 같이 준비돼서, 어느 칸을 눌러도 바로 그릴 수 있음.
+   한 칸에서 다 그리거나(한 번 쓰고 풀리는 도구) Esc로 풀면 모든 칸에서 같이 풀림 */
+function toolBroadcast(t){const v=t||null;
+  if(EMBED){try{parent.postMessage({cc:'toolSet',t:v,cell:CELL},'*')}catch(_){}}
+  else if($('#cells'))for(let k=2;k<=MAXC;k++)cellWin(k)?.postMessage({cc:'tool',t:v},'*')}
+function setTool(t,remote){
+  if(!remote)toolBroadcast(t);
   if(t&&CURSORS[t]){S.cursor=t;ch.opt.cursor=t;app.tool=null}
   else app.tool=TOOLS[t]||isMeasT(t)?t:null;
   if(dr.meas&&!dr.meas.done)dr.clearMeas();
@@ -2958,7 +2970,7 @@ const VS0=!!store.get('vsync',false)||!!store.get('ivsync',false);
 const VS={on:VS0,iv:VS0,last:null,user:0,shared:null,sendAfterLoad:false};
 // 봉 시간 같이 맞추기
 function ivChanged(k){if(!VS.iv)return;VS.sendAfterLoad=true;if(EMBED){try{parent.postMessage({cc:'iv',cell:CELL,iv:k},'*')}catch(_){}}else relayIv(1,k)}
-function relayIv(from,iv){if(EMBED||!VS.iv)return;if(from!==1&&S.iv!==iv)setIv(iv,true);for(let k=2;k<=4;k++){if(k!==from)cellWin(k)?.postMessage({cc:'iv',iv},'*')}}
+function relayIv(from,iv){if(EMBED||!VS.iv)return;if(from!==1&&S.iv!==iv)setIv(iv,true);for(let k=2;k<=MAXC;k++){if(k!==from)cellWin(k)?.postMessage({cc:'iv',iv},'*')}}
 // 선택된 칸을 기준으로 나머지 칸 맞추기
 function alignToActive(){if(EMBED||(!VS.on&&!VS.iv))return;
   if(ACTIVE===1){if(VS.iv)relayIv(1,S.iv);if(VS.on){VS.last=null;relayView(1,viewTimes())}}
@@ -2971,7 +2983,7 @@ function applyView(v){
   ch.spacing=clamp(ch.plotW/(iR-iL),.5,80);ch.endIdx=iR-.5;ch.clampView();ch.autoAll();ch.dirty=true;
   VS.last={e:ch.endIdx,s:ch.spacing};VS.ap={v,w:ch.plotW}}
 function sendView(v){VS.shared=v;VS.ap={v,w:ch.plotW};if(EMBED){try{parent.postMessage({cc:'view',cell:CELL,...v},'*')}catch(_){}}else relayView(1,v)}
-function relayView(from,v){if(EMBED||!VS.on)return;VS.shared=v;if(from!==1)applyView(v);for(let k=2;k<=4;k++){if(k===from)continue;const w=cellWin(k);if(w)w.postMessage({cc:'view',tL:v.tL,tR:v.tR},'*')}}
+function relayView(from,v){if(EMBED||!VS.on)return;VS.shared=v;if(from!==1)applyView(v);for(let k=2;k<=MAXC;k++){if(k===from)continue;const w=cellWin(k);if(w)w.postMessage({cc:'view',tL:v.tL,tR:v.tR},'*')}}
 function vsyncCheck(){
   if(!VS.on||!ch.bars.length)return;
   if(VS.ap&&VS.ap.w!==ch.plotW&&performance.now()-VS.user>1200){applyView(VS.ap.v);return}   // 가격축 폭이 바뀌면 같은 시간 범위로 다시 맞춤
@@ -2994,7 +3006,7 @@ function crossOut(){
   XS_lastOff=!!m.off;XS_pend=m;
   if(!XS_raf)XS_raf=requestAnimationFrame(()=>{XS_raf=0;const d=XS_pend;XS_pend=null;if(!d)return;
     if(EMBED){try{parent.postMessage({...d,cell:CELL},'*')}catch(_){}}else relayCross(1,d)})}
-function relayCross(from,d){if(EMBED)return;if(from!==1)applyCross(d);for(let k=2;k<=4;k++){if(k!==from)cellWin(k)?.postMessage({cc:'cross',off:d.off,t:d.t,pr:d.pr,key:d.key},'*')}}
+function relayCross(from,d){if(EMBED)return;if(from!==1)applyCross(d);for(let k=2;k<=MAXC;k++){if(k!==from)cellWin(k)?.postMessage({cc:'cross',off:d.off,t:d.t,pr:d.pr,key:d.key},'*')}}
 function applyCross(d){
   if(d.off){if(ch.cross?.remote){ch.cross=null;ch.dirty=true}return}
   if(ch.cross&&!ch.cross.remote)return;     // 이 칸에 마우스가 있으면 내 십자선 우선
@@ -3003,37 +3015,79 @@ function crossPos(){const c=ch.cross;if(!c?.remote)return;const n=ch.bars.length
   const ti=ch.timeToIdx(c.t),idx=ti>=0&&ti<=n-1?Math.floor(ti+1e-6):Math.round(ti);c.x=ch.idxToX(idx);
   let y=null;if(c.pr!=null){const p=ch.main;y=ch.toY(p,c.pr);if(!(y>=p.top&&y<=p.top+p.h))y=null}c.y=y}
 ch.hooks.cross=crossOut;
-function setVsync(on){VS.on=VS.iv=on;store.set('vsync',on);store.set('ivsync',on);$('#layoutBtn')?.classList.toggle('on',(VS.on||VS.iv)&&!!$('#cells'));if(!EMBED){for(let k=2;k<=4;k++)cellWin(k)?.postMessage({cc:'vsync',on:VS.on,iv:VS.iv},'*');if(on){VS.last=null;alignToActive()}}}
+function setVsync(on){VS.on=VS.iv=on;store.set('vsync',on);store.set('ivsync',on);$('#layoutBtn')?.classList.toggle('on',(VS.on||VS.iv)&&!!$('#cells'));if(!EMBED){for(let k=2;k<=MAXC;k++)cellWin(k)?.postMessage({cc:'vsync',on:VS.on,iv:VS.iv},'*');if(on){VS.last=null;alignToActive()}}}
 const cellWin=k=>document.querySelector(`#cells .cell[data-cell="${k}"] iframe`)?.contentWindow||null;
 function markActive(){$$('#cells .cell').forEach(c=>c.classList.toggle('act',+c.dataset.cell===ACTIVE));if(!EMBED)setTimeout(renderLeft,0)}   // 시작 중엔 아직 준비 안 된 값이 있어서 한 박자 뒤에
 function goSymbol(ex,sym){if(!EMBED&&ACTIVE>1&&cellWin(ACTIVE)){cellWin(ACTIVE).postMessage({cc:'sym',ex,sym},'*');return}setSymbol(ex,sym)}
+const MAXC=8;   // 화면 나누기 최대 칸 수
+const LAYOUTS=[['1','1칸'],['2h','2칸 (좌우)'],['2v','2칸 (위아래)'],['3','3칸'],['4','4칸'],['5','5칸 (위 3 · 아래 2)'],['6','6칸 (3×2)'],['7','7칸 (위 4 · 아래 3)'],['8','8칸 (4×2)']];
+const layoutN=L=>({'2h':2,'2v':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8})[L]||1;
+/* 화면 구성 저장·불러오기: 칸 수 + 칸마다 종목·봉 시간(+차트 종류 등 그 칸 상태), 같이 맞추기 켜짐 여부 */
+function splitSnap(){const L=store.get('layout','1'),n=layoutN(L),cells=[{ex:S.ex,sym:S.sym,iv:S.iv}];
+  for(let k=2;k<=n;k++){const st=store.get('state@'+k,null);cells.push(st?{...st}:{ex:S.ex,sym:S.sym,iv:S.iv})}
+  return {L,cells,vs:!!VS.on}}
+function splitDesc(x){return x.cells.map(c=>`${FEEDS[c.ex]?.disp(c.sym)||c.sym} ${ivShort(c.iv)}`).join(', ')}
+function saveSplitAsk(){const n=layoutN(store.get('layout','1'));askText('화면 구성 저장','',`이름 (예: 코인 ${n}칸 단타)`,v=>{const SP=store.get('splits',[])||[];
+  const x={id:'s'+uid(),name:v,...splitSnap(),at:Date.now()};SP.push(x);store.set('splits',SP);toast(`'${esc(v)}' 저장했어요 — ${layoutN(x.L)}칸`,'',1800)})}
+function loadSplit(id){const x=(store.get('splits',[])||[]).find(y=>y.id===id);if(!x)return;const n=layoutN(x.L);
+  if(VS.on!==!!x.vs)setVsync(!!x.vs);
+  for(let k=2;k<=n;k++){const c=x.cells[k-1];if(c)store.set('state@'+k,{...(store.get('state@'+k,{})||{}),...c})}
+  const had=new Set([...$$('#cells .cell')].map(c=>+c.dataset.cell));
+  store.set('layout',x.L);applyLayout(x.L);
+  for(let k=2;k<=n;k++)if(had.has(k)){const f=$(`#cells .cell[data-cell="${k}"] iframe`);try{f.contentWindow.location.reload()}catch(_){if(f)f.src=f.src.split('#')[0]+'&r='+Date.now()+location.hash}}   // 이미 열린 칸은 새 설정으로 다시 열기
+  const c1=x.cells[0];if(c1){if(c1.ex!==S.ex||c1.sym!==S.sym)setSymbol(c1.ex,c1.sym);if(c1.iv&&c1.iv!==S.iv)setIv(c1.iv,true)}
+  ACTIVE=1;markActive();toast(`'${esc(x.name)}' 불러왔어요`,'',1500)}
+function openSplits(){
+  const m=modal('저장한 화면 구성','<div id="spL" class="wmL"></div>',{w:520,foot:'<button class="btn pri" data-ok>확인</button>'});
+  const draw=()=>{const SP=store.get('splits',[])||[];$('#spL',m.el).innerHTML=SP.length?SP.map((x,i)=>`<div class="wmr spr" data-i="${i}"><div class="spn"><input value="${esc(x.name)}" maxlength="30" data-nm><span class="spd">${layoutN(x.L)}칸 · ${esc(splitDesc(x))}</span></div><button data-ld title="불러오기">${ico('layout'+x.L,18)}</button><button data-ov title="지금 화면 구성으로 덮어쓰기">${ico('save',16)}</button><button data-up title="위로"${i?'':' disabled'}>▲</button><button data-dn title="아래로"${i<SP.length-1?'':' disabled'}>▼</button><button data-del title="삭제">${ico('trash',16)}</button></div>`).join(''):'<div class="empty">저장한 화면 구성이 없어요.</div>'};
+  draw();
+  m.el.addEventListener('change',e=>{const r=e.target.closest('.spr');if(r&&e.target.dataset.nm!=null){const SP=store.get('splits',[]),v=e.target.value.trim();if(v){SP[+r.dataset.i].name=v;store.set('splits',SP)}else draw()}});
+  m.el.addEventListener('click',e=>{if(e.target.closest('[data-ok]')){m.close();return}
+    const r=e.target.closest('.spr'),b=e.target.closest('button');if(!r||!b||b.disabled)return;const SP=store.get('splits',[]),i=+r.dataset.i;
+    if(b.dataset.ld!=null){m.close();loadSplit(SP[i].id);return}
+    if(b.dataset.ov!=null){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='덮어쓰기?';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.innerHTML=ico('save',16)}},2500);return}
+      Object.assign(SP[i],splitSnap(),{at:Date.now()});toast(`'${esc(SP[i].name)}'을 지금 화면 구성으로 덮어썼어요`,'',1600)}
+    else if(b.dataset.up!=null)[SP[i-1],SP[i]]=[SP[i],SP[i-1]];
+    else if(b.dataset.dn!=null)[SP[i+1],SP[i]]=[SP[i],SP[i+1]];
+    else if(b.dataset.del!=null){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='삭제?';setTimeout(()=>{if(b.isConnected){b.classList.remove('sure');b.innerHTML=ico('trash',16)}},2500);return}SP.splice(i,1)}
+    store.set('splits',SP);draw()});
+}
 function applyLayout(L){
   if(EMBED)return;
-  const root=$('#app');let cells=$('#cells');const need={'2h':2,'2v':2,'3':3,'4':4}[L]||1;
+  const root=$('#app');let cells=$('#cells');const need=layoutN(L);
   if(need===1){if(cells){root.insertBefore($('#chartBox'),$('#right'));root.insertBefore($('#bottom'),$('#right'));cells.remove()}ACTIVE=1;return}
   if(!cells){cells=document.createElement('div');cells.id='cells';root.insertBefore(cells,$('#right'));
     const c1=document.createElement('div');c1.className='cell';c1.dataset.cell='1';c1.append($('#chartBox'),$('#bottom'));cells.append(c1)}
   cells.className='L'+L;
-  for(let k=2;k<=4;k++){let c=cells.querySelector(`.cell[data-cell="${k}"]`);
-    if(k<=need&&!c){c=document.createElement('div');c.className='cell';c.dataset.cell=String(k);c.innerHTML=`<iframe src="${location.pathname}?cell=${k}${location.hash}" title="차트 ${k}번 칸"></iframe>`;cells.append(c)}
+  for(let k=2;k<=MAXC;k++){let c=cells.querySelector(`.cell[data-cell="${k}"]`);
+    if(k<=need&&!c){c=document.createElement('div');c.className='cell';c.dataset.cell=String(k);c.innerHTML=`<iframe src="${location.pathname}?cell=${k}${location.hash}" title="차트 ${k}번 칸"></iframe>`;cells.append(c);
+      c.querySelector('iframe').addEventListener('load',ev=>{const t=app.tool||(S.cursor!=='cross'?S.cursor:null);if(t)ev.target.contentWindow?.postMessage({cc:'tool',t},'*')})}
     else if(k>need&&c)c.remove()}
+  // 5칸 이상: 위·아래 두 줄 (12칸 격자로 나눠서 위 줄 k개, 아래 줄 나머지)
+  if(need>=5){const top=Math.ceil(need/2);cells.style.gridTemplateColumns='repeat(12,minmax(0,1fr))';cells.style.gridTemplateRows='1fr 1fr';
+    for(let k=1;k<=need;k++){const c=cells.querySelector(`.cell[data-cell="${k}"]`);if(!c)continue;const r1=k<=top,span=12/(r1?top:need-top);c.style.gridRow=r1?'1':'2';c.style.gridColumn='span '+span}}
+  else{cells.style.gridTemplateColumns=cells.style.gridTemplateRows='';cells.querySelectorAll('.cell').forEach(c=>{c.style.gridRow=c.style.gridColumn=''})}
   if(ACTIVE>need)ACTIVE=1;markActive();$('#layoutBtn')?.classList.toggle('on',VS.on||VS.iv);
 }
 if(EMBED){
   document.addEventListener('pointerdown',()=>{try{parent.postMessage({cc:'active',cell:CELL},'*')}catch(_){}},true);
-  window.addEventListener('message',e=>{const d=e.data;if(!d||!d.cc||e.source!==parent)return;if(d.cc==='sym')setSymbol(d.ex,d.sym);else if(d.cc==='tool')setTool(d.t);else if(d.cc==='vsync'){VS.on=!!d.on;VS.iv=!!d.iv;VS.last=null}else if(d.cc==='view'){VS.on=true;applyView({tL:d.tL,tR:d.tR})}else if(d.cc==='iv'){VS.iv=true;setIv(d.iv,true)}else if(d.cc==='cross')applyCross(d)
+  window.addEventListener('message',e=>{const d=e.data;if(!d||!d.cc||e.source!==parent)return;if(d.cc==='sym')setSymbol(d.ex,d.sym);else if(d.cc==='tool')setTool(d.t,true);else if(d.cc==='vsync'){VS.on=!!d.on;VS.iv=!!d.iv;VS.last=null}else if(d.cc==='view'){VS.on=true;applyView({tL:d.tL,tR:d.tR})}else if(d.cc==='iv'){VS.iv=true;setIv(d.iv,true)}else if(d.cc==='cross')applyCross(d)
     else if(d.cc==='lab'){if(d.a==='stat')openStat();else if(d.a==='toggle')toggleTest(d.k);else if(d.k==='tvl')openTVL();else if(d.k==='tvf')openTVF();else openLab()}
     else if(d.cc==='sendView'){if(d.iv)try{parent.postMessage({cc:'iv',cell:CELL,iv:S.iv},'*')}catch(_){}if(d.view)sendView(viewTimes())}});
 }else{
   $('#layoutBtn').innerHTML=ico('layout',24);
   $('#layoutBtn').addEventListener('pointerdown',e=>e.stopPropagation());
   $('#layoutBtn').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),cur=store.get('layout','1');
-    menu(Math.max(8,r.right-260),r.bottom+4,[{head:'화면 나누기'},...[['1','1칸'],['2h','2칸 (좌우)'],['2v','2칸 (위아래)'],['3','3칸'],['4','4칸']].map(([k,l])=>({label:l,icon:'layout'+k,on:cur===k,fn:()=>{store.set('layout',k);applyLayout(k)}})),'-',
+    const SP=store.get('splits',[])||[];
+    menu(Math.max(8,r.right-290),r.bottom+4,[{head:'화면 나누기'},...LAYOUTS.map(([k,l])=>({label:l,icon:'layout'+k,on:cur===k,fn:()=>{store.set('layout',k);applyLayout(k)}})),'-',
+      {head:'저장한 화면 구성'},...SP.map(x=>({label:`${x.name}  ·  ${layoutN(x.L)}칸`,icon:'layout'+x.L,fn:()=>loadSplit(x.id)})),
+      {label:'지금 화면 구성 저장…',icon:'save',fn:saveSplitAsk},...(SP.length?[{label:'저장한 구성 관리 (이름·순서·삭제)',icon:'list',fn:openSplits}]:[]),'-',
       {head:'선택한 칸(파란 테두리) 기준으로 맞추기'},
       {label:(VS.on?'✔ ':'')+'같이 맞추기 (이동·확대·봉 시간) '+(VS.on?'(켜짐)':'(꺼짐)'),icon:'link',on:VS.on,fn:()=>{setVsync(!VS.on);toast(VS.on?'선택한 칸에 맞춰 이동·확대·봉 시간을 같이 맞춰요':'칸마다 따로 움직이고 봉 시간도 따로 써요','',1800)}}])};
   window.addEventListener('message',e=>{const d=e.data;if(!d||!d.cc)return;
-    if(d.cc==='active'&&d.cell>1&&d.cell<=4){if(ACTIVE!==d.cell){ACTIVE=d.cell;markActive();alignToActive()}}
+    if(d.cc==='active'&&d.cell>1&&d.cell<=MAXC){if(ACTIVE!==d.cell){ACTIVE=d.cell;markActive();alignToActive()}}
     else if(d.cc==='cross'&&d.cell>1)relayCross(d.cell,d);
+    else if(d.cc==='toolSet'&&d.cell>1){setTool(d.t,true);for(let k=2;k<=MAXC;k++)if(k!==d.cell)cellWin(k)?.postMessage({cc:'tool',t:d.t},'*')}
     else if(d.cc==='iv'&&d.cell>1)relayIv(d.cell,d.iv);
     else if(d.cc==='view'&&d.cell>1)relayView(d.cell,{tL:d.tL,tR:d.tR});
     else if(d.cc==='viewReq'&&VS.on){const w=cellWin(d.cell);if(w){const v=VS.shared||viewTimes();w.postMessage({cc:'view',tL:v.tL,tR:v.tR},'*')}}});
@@ -3470,7 +3524,7 @@ $('#impFile').addEventListener('change',async e=>{
 window.addEventListener('beforeunload',()=>dr.flush());
 
 /* ---------- 클라우드 동기화 (GitHub Gist) ---------- */
-const SYNCK=k=>['inds','settings','watch','wlists','alerts','layouts','dstyle','magnet','lab','indfav','tvl','tvfib'].includes(k)||k.startsWith('dr:');
+const SYNCK=k=>['inds','settings','watch','wlists','alerts','layouts','splits','dstyle','magnet','lab','indfav','tvl','tvfib'].includes(k)||k.startsWith('dr:');
 const SY={cfg:store.get('sync',{}),busy:false,again:false,last:0,err:'',timer:null,login:''};
 let MT=store.get('mt',{});
 store.onSet=k=>{if(!SYNCK(k))return;MT[k]=Date.now();try{localStorage.setItem('cchart:mt',JSON.stringify(MT))}catch(e){}schedulePush()};
