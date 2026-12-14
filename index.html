@@ -38,7 +38,7 @@ html.embed #top{padding:0 4px}html.embed #indBtn span,html.embed #cmpBtn span{di
 .sep{width:1px;height:22px;background:var(--line2);margin:0 4px;flex:none}
 .grow{flex:1}
 .istar{width:30px;height:30px;display:grid;place-items:center;border-radius:6px;color:var(--tx2);margin-right:-8px;flex:none}.istar:hover{background:var(--line2);color:var(--tx)}.istar.on{color:#f7c948}.istar.on svg{fill:#f7c948}
-.mback.float{background:transparent;pointer-events:none;display:block}.mback.float .modal{pointer-events:auto;position:fixed;resize:both;overflow:hidden;max-height:none;min-width:360px;min-height:240px;max-width:96vw;box-shadow:0 20px 60px rgba(0,0,0,.6)}.mback.float .mh{cursor:move;user-select:none}.mback.float .modal.srch .mb{overflow:hidden}.mback.float .modal.srch .slist{flex:1;max-height:none;min-height:0}.mback.float .mb{flex:1}
+.mback.float{background:transparent;pointer-events:none;display:block}.mback.float .modal{pointer-events:auto;position:fixed;resize:both;overflow:hidden;max-height:none;min-width:min(360px,calc(100vw - 16px));min-height:240px;max-width:96vw;box-shadow:0 20px 60px rgba(0,0,0,.6)}.mback.float .mh{cursor:move;user-select:none}.mback.float .modal.srch .mb{overflow:hidden}.mback.float .modal.srch .slist{flex:1;max-height:none;min-height:0}.mback.float .mb{flex:1}
 [data-hk]:hover,[data-tf][data-k]:hover{outline:none}.frm label[data-hk]{border-radius:4px}.frm label[data-hk].hk{color:#5b8cff}
 .hbtn{width:18px;height:18px;border-radius:50%;border:1px solid var(--line2);color:var(--tx2);font-size:11px;font-weight:700;margin-left:6px;display:inline-grid;place-items:center;vertical-align:middle;line-height:1}.hbtn:hover,.hbtn.on{color:#fff;background:var(--ac);border-color:var(--ac)}
 .help{grid-column:1/-1;background:var(--bg);border-left:3px solid var(--ac);padding:9px 12px;border-radius:6px;color:var(--tx);font-size:12.5px;line-height:1.65;margin:-4px 0 2px}.help b{color:#fff}.help i{font-style:normal;color:var(--tx2)}
@@ -176,7 +176,7 @@ body.wdragging,body.wdragging *{cursor:grabbing!important;user-select:none}
 .empty{padding:24px 14px;color:var(--tx2);text-align:center;font-size:12.5px}
 #strip{grid-row:2/4;background:var(--bg);display:flex;flex-direction:column;align-items:center;padding:6px 0;gap:4px}
 .sbtn{width:36px;height:36px;display:grid;place-items:center;border-radius:6px;color:var(--tx2)}.sbtn:hover{background:var(--p2);color:var(--tx)}.sbtn.on{color:var(--ac)}
-.mback{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:50}
+.mback{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:65}   /* 휴대폰 서랍(60)보다 위 */
 .modal{background:var(--panel);border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.5);display:flex;flex-direction:column;max-height:86vh;border:1px solid var(--line2)}
 .mh{display:flex;align-items:center;height:52px;padding:0 10px 0 20px;flex:none}.mh b{flex:1;font-size:16px}
 .mh button{width:34px;height:34px;display:grid;place-items:center;border-radius:6px}.mh button:hover{background:var(--p2)}
@@ -234,7 +234,7 @@ body.wdragging,body.wdragging *{cursor:grabbing!important;user-select:none}
 .frm label{color:var(--tx)}.frm input:not([type=color]):not([type=checkbox]),.frm select,.frm textarea{width:100%}
 .frm .row{display:flex;gap:8px;align-items:center}
 .frm input[type=checkbox]{width:18px;height:18px;accent-color:var(--ac)}
-.menu{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:4px 0;min-width:200px;box-shadow:0 10px 30px rgba(0,0,0,.45);max-height:80vh;overflow-y:auto}
+.menu{position:fixed;z-index:66;background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:4px 0;min-width:200px;box-shadow:0 10px 30px rgba(0,0,0,.45);max-height:80vh;overflow-y:auto}
 .mi{display:flex;align-items:center;gap:10px;height:34px;padding:0 14px;cursor:pointer;white-space:nowrap}.mi:hover{background:var(--p2)}.mi.on{color:var(--ac)}.mi.dis{opacity:.4;pointer-events:none}
 .mi .mlock{margin-left:auto;color:var(--tx2);width:26px;height:26px;display:grid;place-items:center;border-radius:5px;opacity:.55}.mi .mlock:hover{background:var(--line2);opacity:1}.mi .mlock.on{color:#f7c948;opacity:1}.mi kbd+.mlock{margin-left:6px}
 .mi .star{margin-left:auto;color:var(--tx2);width:22px;height:22px;display:grid;place-items:center}.mi .star.on{color:#f7c948}
@@ -255,6 +255,7 @@ html,body{touch-action:manipulation}
 @media (hover:none){.wrow{padding-right:48px!important}.wcols{padding-right:48px!important}.wrow .wnb{display:grid;background:transparent}.wrow .wx{display:grid;background:transparent;color:var(--tx2)}.wsec .wed{display:grid}.wgrip{touch-action:none}}
 @media(max-width:820px){
   #rpBtn{display:grid}
+  .mback.float .modal{left:8px!important;max-width:calc(100vw - 16px)}
   html.rpopen #right{display:flex!important;position:fixed;top:46px;right:44px;bottom:0;width:var(--rpwm,min(360px,calc(100vw - 50px)));z-index:60;box-shadow:-6px 0 24px rgba(0,0,0,.5)}
   html.rpopen #strip{display:flex;position:fixed;top:46px;right:0;bottom:0;width:44px;z-index:60;border-left:1px solid var(--line)}
   html.rpopen #rpShade{display:block}
@@ -360,7 +361,11 @@ const CELLK=new Set(['state','inds','cmp','lab','tvl','tvfib']);   // 칸마다 
 const sk=k=>EMBED&&CELLK.has(k)?k+'@'+CELL:k;
 const store={
   get(k,d){try{const v=localStorage.getItem('cchart:'+sk(k));return v==null?d:JSON.parse(v)}catch(e){return d}},
-  set(k,v){try{const s=JSON.stringify(v),key='cchart:'+sk(k),old=localStorage.getItem(key);localStorage.setItem(key,s);if(old!==s)store.onSet?.(sk(k))}catch(e){}}
+  set(k,v){try{const s=JSON.stringify(v),key='cchart:'+sk(k),old=localStorage.getItem(key);
+    try{localStorage.setItem(key,s)}catch(e){   // 저장 공간이 꽉 차면: 다시 받을 수 있는 임시 자료(동기화 기준본·미국주식 종목 목록)를 비우고 한 번 더
+      for(const x of ['cchart:sbase','cchart:usSyms'])try{localStorage.removeItem(x)}catch(_){}
+      try{localStorage.setItem(key,s)}catch(e2){store.onFull?.(k);return}}
+    if(old!==s)store.onSet?.(sk(k))}catch(e){}}
 };
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -2091,7 +2096,7 @@ class AlpacaFeed{
           const P=T.P,mins=this.minList(T),k0=mins.length?P.key(mins[0].t):Infinity;
           const bs=this.agg(T.base.filter(b=>P.key(b.t)>=k0||P.key(b.t)===P.key(T.from)).concat(mins),P.key);
           if(this.cfg.xline!==false&&(!this.ext||P.day)&&!(Date.now()-(this.xl[sym]?.at||0)<15000))try{await this.extLast(sym)}catch(_){}
-          for(const b of bs.slice(-3))onBar(b);
+          if(stop)return;for(const b of bs.slice(-3))onBar(b);
           fail=0;onStatus?.(true);
         }catch(e){fail++;onStatus?.(false);wait=e.status===429?20000:Math.min(30000,3000*fail)}
         const m=etMin(Date.now()/1000),wd=new Date(etLocal(Date.now()/1000)*1000).getUTCDay();
@@ -2486,7 +2491,7 @@ $('#typeBtn').addEventListener('pointerdown',e=>e.stopPropagation());
 $('#typeBtn').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect();menu(r.left,r.bottom+4,TYPES.map(([k,l])=>({label:l,icon:k,on:k===S.type,fn:()=>setType(k)})))});
 $('#symBtn').onclick=()=>openSearch('switch');
 $('#indBtn').onclick=openIndDlg;
-$('#undoBtn').onclick=()=>dr.doUndo();$('#redoBtn').onclick=()=>dr.doRedo();
+$('#undoBtn').onclick=()=>{if(!cellDo('undo'))dr.doUndo()};$('#redoBtn').onclick=()=>{if(!cellDo('redo'))dr.doRedo()};
 $('#alertBtn').onclick=()=>openAlertDlg();
 $('#setBtn').onclick=openSettings;
 $('#shotBtn').onclick=screenshot;
@@ -2584,15 +2589,26 @@ function measBar(){
 function groupMenu(g,el){const r=el.getBoundingClientRect();
     menu(r.right+6,r.top-4,g.items.map(t=>({label:toolName(t),icon:tIco(t),key:TOOLS[t]?.key,on:(app.tool||S.cursor)===t,fn:()=>setTool(t),
       lock:g.id==='lines'?!!AUTOLOCK[t]:null,onLock:()=>{AUTOLOCK[t]=!AUTOLOCK[t];if(!AUTOLOCK[t])delete AUTOLOCK[t];store.set('autoLock',AUTOLOCK);renderLeft();toast(`${esc(toolName(t))}: 자동 잠금 ${AUTOLOCK[t]?'켬 — 그을 때마다 바로 잠겨요':'끔'}`,'',1500);return !!AUTOLOCK[t]}})).concat(leftPtr!=='mouse'&&g.items.includes(app.tool)?['-',{label:'그리기 그만 (선택 해제)',icon:'close',fn:()=>setTool(null)}]:[]))}
+/* 화면 나누기: 되돌리기·전부 삭제는 선택한 칸에, 잠금·숨김·계속 그리기는 모든 칸에 같이 */
+function cellDo(a,v){const c=curCell();if(c>1){cellWin(c).postMessage({cc:'cmd',a,v},'*');return true}return false}
+function drFlags(){return {lock:dr.lockAll,hide:dr.hideAll,keep:app.keepDrawing}}
+function cellsFlags(){if(EMBED||!$('#cells'))return;const f=drFlags();for(let k=2;k<=MAXC;k++)cellWin(k)?.postMessage({cc:'cmd',a:'flags',v:f},'*')}
+function cellCmd(a,v){
+  if(a==='undo')dr.doUndo();else if(a==='redo')dr.doRedo();
+  else if(a==='trashDr')dr.removeAll();else if(a==='trashInd')removeAllInds();
+  else if(a==='flags'&&v){dr.lockAll=!!v.lock;if(dr.hideAll!==!!v.hide){dr.hideAll=!!v.hide;dr.select(null)}app.keepDrawing=!!v.keep}
+  renderLeft();ch.dirty=true}
 function leftTg(tg){
   const k=tg.dataset.tg;
   if(k==='magnet'){app.magnet=app.magnet==='off'?app.magMode:'off';store.set('magnet',app.magnet)}
-  else if(k==='keep')app.keepDrawing=!app.keepDrawing;
-  else if(k==='lock')dr.lockAll=!dr.lockAll;
-  else if(k==='hide'){dr.hideAll=!dr.hideAll;dr.select(null)}
+  else if(k==='keep'){app.keepDrawing=!app.keepDrawing;cellsFlags()}
+  else if(k==='lock'){dr.lockAll=!dr.lockAll;cellsFlags()}
+  else if(k==='hide'){dr.hideAll=!dr.hideAll;dr.select(null);cellsFlags()}
   else if(k==='lab'){if(leftPtr!=='mouse'){labMenu(tg);return}labCmd('open','sr');return}
   else if(k==='stat'){labCmd('stat');return}
-  else if(k==='trash'){const r=tg.getBoundingClientRect();menu(r.right+6,r.top-4,[{label:`이 심볼의 드로잉 모두 삭제 (${dr.list.length}개)`,icon:'trash',fn:()=>dr.removeAll()},{label:'모든 지표 삭제',fn:removeAllInds}]);return}
+  else if(k==='trash'){const r=tg.getBoundingClientRect(),c=curCell();
+    menu(r.right+6,r.top-4,c>1?[{head:c+'번 칸'},{label:'이 심볼의 드로잉 모두 삭제',icon:'trash',fn:()=>cellDo('trashDr')},{label:'모든 지표 삭제',fn:()=>cellDo('trashInd')}]
+      :[{label:`이 심볼의 드로잉 모두 삭제 (${dr.list.length}개)`,icon:'trash',fn:()=>dr.removeAll()},{label:'모든 지표 삭제',fn:removeAllInds}]);return}
   renderLeft();ch.dirty=true;
 }
 /* 화면 나누기: 고른 도구(선·자·커서)는 모든 칸에 같이 준비돼서, 어느 칸을 눌러도 바로 그릴 수 있음.
@@ -2846,7 +2862,7 @@ function renderAlerts(){
   const L=$('#aList');
   L.innerHTML=ALERTS.length?ALERTS.slice().reverse().map(a=>{const f=FEEDS[a.ex];if(!f)return '';
     return `<div class="arow" data-id="${a.id}"><span class="cico" style="width:22px;height:22px;background:${a.on?'#ff9800':'#4c525e'}">${ico('bell',14)}</span><div class="ai"><div>${esc(f.disp(a.sym))} <span class="xtag">${XTAG[a.ex]||''}</span> ${CONDT[a.cond]} ${fmtPx(a.price,a.ex,a.sym)}</div><div>${a.on?'대기 중':'발동됨 '+new Date(a.fired||0).toLocaleString('ko-KR')}${a.msg?' · '+esc(a.msg):''}</div></div>${a.on?'':`<button data-a="re" title="다시 켜기">${ico('bell',18)}</button>`}<button data-a="ed" title="수정">${ico('pencil',18)}</button><button data-a="del" title="삭제">${ico('trash',18)}</button></div>`}).join('')
-    :'<div class="empty">알림이 없습니다.<br>차트를 오른쪽 클릭하거나 Alt+A로 만들 수 있어요.</div>';
+    :`<div class="empty">알림이 없습니다.<br>${matchMedia('(hover:none)').matches?'위의 + 버튼을 눌러 만들 수 있어요.':'차트를 오른쪽 클릭하거나 Alt+A로 만들 수 있어요.'}</div>`;
 }
 $('#aList').addEventListener('click',e=>{
   const r=e.target.closest('.arow');if(!r)return;const a=ALERTS.find(x=>x.id===r.dataset.id);if(!a)return;
@@ -2967,7 +2983,7 @@ const clearCmp=()=>{CMP=[];saveCmp();loadCompares();needCompute=true;ch.dirty=tr
 let ACTIVE=1;
 // 칸끼리 같이 움직이기: 한 칸을 옮기거나 확대·축소하면 다른 칸도 같은 시간 범위를 보여줌 (가격 축은 칸마다 따로)
 const VS0=!!store.get('vsync',false)||!!store.get('ivsync',false);
-const VS={on:VS0,iv:VS0,last:null,user:0,shared:null,sendAfterLoad:false};
+const VS={on:VS0,iv:VS0,last:null,user:-1e9,shared:null,sendAfterLoad:false};
 // 봉 시간 같이 맞추기
 function ivChanged(k){if(!VS.iv)return;VS.sendAfterLoad=true;if(EMBED){try{parent.postMessage({cc:'iv',cell:CELL,iv:k},'*')}catch(_){}}else relayIv(1,k)}
 function relayIv(from,iv){if(EMBED||!VS.iv)return;if(from!==1&&S.iv!==iv)setIv(iv,true);for(let k=2;k<=MAXC;k++){if(k!==from)cellWin(k)?.postMessage({cc:'iv',iv},'*')}}
@@ -2991,7 +3007,10 @@ function vsyncCheck(){
   if(VS.last&&VS.last.e===e&&VS.last.s===s)return;VS.last={e,s};
   if(performance.now()-VS.user>1200)return;    // 직접 움직였을 때만 알림 (새 봉이 생겨서 밀린 건 제외)
   sendView(viewTimes())}
-function vsyncAfterLoad(){if(VS.sendAfterLoad){VS.sendAfterLoad=false;if(VS.on)setTimeout(()=>sendView(viewTimes()),0);return}if(!VS.on)return;if(VS.shared)setTimeout(()=>applyView(VS.shared),0);else if(EMBED){try{parent.postMessage({cc:'viewReq',cell:CELL},'*')}catch(_){}}}
+function vsyncAfterLoad(){if(VS.sendAfterLoad){VS.sendAfterLoad=false;if(VS.on)setTimeout(()=>sendView(viewTimes()),0);return}if(!VS.on)return;
+  // 1번 칸(바깥 화면)은 다 불러오면 지금 기준 범위를 모든 칸에 다시 보냄 → 어느 칸이 먼저 뜨든 처음부터 맞춰짐
+  if(!EMBED){if($('#cells'))setTimeout(()=>{if(!ch.bars.length)return;const v=VS.shared||viewTimes();if(VS.shared)applyView(v);relayView(1,v)},0);return}
+  if(VS.shared)setTimeout(()=>applyView(VS.shared),0);else{try{parent.postMessage({cc:'viewReq',cell:CELL},'*')}catch(_){}}}
 const markUser=()=>{VS.user=performance.now()};
 ['wheel','pointerdown','touchmove'].forEach(t=>$('#chartBox').addEventListener(t,markUser,{capture:true,passive:true}));
 $('#chartBox').addEventListener('pointermove',e=>{if(e.buttons)markUser()},{capture:true,passive:true});
@@ -3061,7 +3080,7 @@ function applyLayout(L){
   cells.className='L'+L;
   for(let k=2;k<=MAXC;k++){let c=cells.querySelector(`.cell[data-cell="${k}"]`);
     if(k<=need&&!c){c=document.createElement('div');c.className='cell';c.dataset.cell=String(k);c.innerHTML=`<iframe src="${location.pathname}?cell=${k}${location.hash}" title="차트 ${k}번 칸"></iframe>`;cells.append(c);
-      c.querySelector('iframe').addEventListener('load',ev=>{const t=app.tool||(S.cursor!=='cross'?S.cursor:null);if(t)ev.target.contentWindow?.postMessage({cc:'tool',t},'*')})}
+      c.querySelector('iframe').addEventListener('load',ev=>{const w=ev.target.contentWindow,t=app.tool||(S.cursor!=='cross'?S.cursor:null);if(t)w?.postMessage({cc:'tool',t},'*');const f=drFlags();if(f.lock||f.hide||f.keep)w?.postMessage({cc:'cmd',a:'flags',v:f},'*')})}
     else if(k>need&&c)c.remove()}
   // 5칸 이상: 위·아래 두 줄 (12칸 격자로 나눠서 위 줄 k개, 아래 줄 나머지)
   if(need>=5){const top=Math.ceil(need/2);cells.style.gridTemplateColumns='repeat(12,minmax(0,1fr))';cells.style.gridTemplateRows='1fr 1fr';
@@ -3071,7 +3090,7 @@ function applyLayout(L){
 }
 if(EMBED){
   document.addEventListener('pointerdown',()=>{try{parent.postMessage({cc:'active',cell:CELL},'*')}catch(_){}},true);
-  window.addEventListener('message',e=>{const d=e.data;if(!d||!d.cc||e.source!==parent)return;if(d.cc==='sym')setSymbol(d.ex,d.sym);else if(d.cc==='tool')setTool(d.t,true);else if(d.cc==='vsync'){VS.on=!!d.on;VS.iv=!!d.iv;VS.last=null}else if(d.cc==='view'){VS.on=true;applyView({tL:d.tL,tR:d.tR})}else if(d.cc==='iv'){VS.iv=true;setIv(d.iv,true)}else if(d.cc==='cross')applyCross(d)
+  window.addEventListener('message',e=>{const d=e.data;if(!d||!d.cc||e.source!==parent)return;if(d.cc==='sym')setSymbol(d.ex,d.sym);else if(d.cc==='tool')setTool(d.t,true);else if(d.cc==='cmd')cellCmd(d.a,d.v);else if(d.cc==='vsync'){VS.on=!!d.on;VS.iv=!!d.iv;VS.last=null}else if(d.cc==='view'){VS.on=true;applyView({tL:d.tL,tR:d.tR})}else if(d.cc==='iv'){VS.iv=true;setIv(d.iv,true)}else if(d.cc==='cross')applyCross(d)
     else if(d.cc==='lab'){if(d.a==='stat')openStat();else if(d.a==='toggle')toggleTest(d.k);else if(d.k==='tvl')openTVL();else if(d.k==='tvf')openTVF();else openLab()}
     else if(d.cc==='sendView'){if(d.iv)try{parent.postMessage({cc:'iv',cell:CELL,iv:S.iv},'*')}catch(_){}if(d.view)sendView(viewTimes())}});
 }else{
@@ -3090,9 +3109,9 @@ if(EMBED){
     else if(d.cc==='toolSet'&&d.cell>1){setTool(d.t,true);for(let k=2;k<=MAXC;k++)if(k!==d.cell)cellWin(k)?.postMessage({cc:'tool',t:d.t},'*')}
     else if(d.cc==='iv'&&d.cell>1)relayIv(d.cell,d.iv);
     else if(d.cc==='view'&&d.cell>1)relayView(d.cell,{tL:d.tL,tR:d.tR});
-    else if(d.cc==='viewReq'&&VS.on){const w=cellWin(d.cell);if(w){const v=VS.shared||viewTimes();w.postMessage({cc:'view',tL:v.tL,tR:v.tR},'*')}}});
+    else if(d.cc==='viewReq'&&VS.on){const w=cellWin(d.cell),v=VS.shared||(ch.bars.length?viewTimes():null);if(w&&v&&v.tR>v.tL){w.postMessage({cc:'view',tL:v.tL,tR:v.tR},'*')}}});
   $('#chartBox').addEventListener('pointerdown',()=>{if(ACTIVE!==1){ACTIVE=1;markActive();alignToActive()}},true);
-  $('#top').addEventListener('pointerdown',e=>{if(ACTIVE!==1&&$('#cells')&&e.target.closest('#symBtn,#ivFav,#ivMore,#typeBtn,#indBtn,#cmpBtn,#undoBtn,#redoBtn')){ACTIVE=1;markActive();alignToActive()}},true);
+  $('#top').addEventListener('pointerdown',e=>{if(ACTIVE!==1&&$('#cells')&&e.target.closest('#symBtn,#ivFav,#ivMore,#typeBtn,#indBtn,#cmpBtn')){ACTIVE=1;markActive();alignToActive()}},true);
   applyLayout(store.get('layout','1'));
 }
 // 다른 칸(또는 다른 탭)에서 바뀐 드로잉·설정 반영
@@ -3100,9 +3119,11 @@ window.addEventListener('storage',e=>{
   const k=e.key||'';
   if(k==='cchart:dr:'+dr.key&&!dr._pend&&!dr.creating&&!dr.moving){let L;try{L=JSON.parse(e.newValue||'[]')}catch(_){return}dr.list=L;if(dr.sel&&!L.some(d=>d.id===dr.sel))dr.sel=null;ch.dirty=true;app.onDrawChange?.()}
   if(k==='cchart:vsync'){try{VS.on=VS.iv=!!JSON.parse(e.newValue)}catch(_){VS.on=VS.iv=false}VS.last=null}
+  if(k==='cchart:mt'){try{mtMerge(JSON.parse(e.newValue||'{}'))}catch(_){}}
+  if(k==='cchart:autoLock'){let v={};try{v=JSON.parse(e.newValue||'{}')||{}}catch(_){}for(const x in AUTOLOCK)delete AUTOLOCK[x];Object.assign(AUTOLOCK,v);renderLeft()}
   if(EMBED){if(k==='cchart:settings')location.reload();else if(k==='cchart:magnet'){try{app.magnet=normMag(JSON.parse(e.newValue))}catch(_){}}return}
   if(/^cchart:(lab|tvl|tvfib)@\d$/.test(k))renderLeft();
-  if(k==='cchart:mt'){try{Object.assign(MT,JSON.parse(e.newValue||'{}'))}catch(_){}}
+  if(k==='cchart:mt'){}
   else if(k.startsWith('cchart:')&&SYNCK(k.slice(7))&&SY.cfg.token)schedulePush();
 });
 
@@ -3506,7 +3527,7 @@ function openLayouts(){
 }
 function exportBackup(){
   dr.flush();saveInds();
-  const data={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('cchart:')&&k!=='cchart:sync'&&k!=='cchart:mt'&&k!=='cchart:alpaca'&&k!=='cchart:usSyms')data[k]=localStorage.getItem(k)}}catch(e){}
+  const data={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('cchart:')&&k!=='cchart:sync'&&k!=='cchart:mt'&&k!=='cchart:alpaca'&&k!=='cchart:usSyms'&&k!=='cchart:sbase')data[k]=localStorage.getItem(k)}}catch(e){}
   const blob=new Blob([JSON.stringify({app:'coin-chart',v:1,at:new Date().toISOString(),data},null,1)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);const d=new Date();
   a.download=`코인차트_백업_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
@@ -3522,12 +3543,45 @@ $('#impFile').addEventListener('change',async e=>{
   $('[data-ok]',m.el).onclick=()=>{try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k.startsWith('cchart:')&&k!=='cchart:sync')localStorage.removeItem(k)}const mt={},now=Date.now();for(const [k,v] of Object.entries(j.data))if(k.startsWith('cchart:')&&k!=='cchart:sync'&&k!=='cchart:mt'){localStorage.setItem(k,v);const kk=k.slice(7);if(SYNCK(kk))mt[kk]=now}localStorage.setItem('cchart:mt',JSON.stringify(mt))}catch(_){toast('저장 공간에 쓰지 못했습니다.','err');return}location.reload()};
 });
 window.addEventListener('beforeunload',()=>dr.flush());
+// 휴대폰은 앱 전환·탭 닫기 때 beforeunload가 안 올 수 있어서 숨겨질 때도 바로 저장
+window.addEventListener('pagehide',()=>dr.flush());document.addEventListener('visibilitychange',()=>{if(document.hidden)dr.flush()});
 
 /* ---------- 클라우드 동기화 (GitHub Gist) ---------- */
 const SYNCK=k=>['inds','settings','watch','wlists','alerts','layouts','splits','dstyle','magnet','lab','indfav','tvl','tvfib'].includes(k)||k.startsWith('dr:');
 const SY={cfg:store.get('sync',{}),busy:false,again:false,last:0,err:'',timer:null,login:''};
 let MT=store.get('mt',{});
-store.onSet=k=>{if(!SYNCK(k))return;MT[k]=Date.now();try{localStorage.setItem('cchart:mt',JSON.stringify(MT))}catch(e){}schedulePush()};
+// 바뀐 시각 기록. 여러 칸(iframe)이 같은 기록을 같이 쓰므로, 항상 저장된 것과 합쳐서(더 최근 시각 유지) 저장
+function mtMerge(o){if(o&&typeof o==='object')for(const [k,v] of Object.entries(o))if(!(MT[k]>=v))MT[k]=v}
+store.onFull=k=>{if(k==='usSyms'||store._fw)return;store._fw=1;toast('<b>브라우저 저장 공간이 가득 찼어요</b>방금 바꾼 내용이 저장되지 않았을 수 있어요. 안 쓰는 종목의 드로잉이나 저장한 레이아웃을 지워 주세요.','err',0)};
+store.onSet=k=>{if(!SYNCK(k))return;try{mtMerge(JSON.parse(localStorage.getItem('cchart:mt')||'{}'))}catch(_){}MT[k]=Math.max(Date.now(),(MT[k]||0)+1);try{localStorage.setItem('cchart:mt',JSON.stringify(MT))}catch(e){}if(!EMBED)schedulePush()};
+/* 두 기기에서 같은 항목을 따로 고쳤을 때 합치기 (마지막 동기화 때 내용 = 기준)
+   목록은 id·종목 단위로: 한쪽에서 추가 → 추가, 한쪽에서 삭제 → 삭제, 둘 다 고친 값은 최근 쪽 */
+const J_=JSON.stringify;
+function mKey(x){if(typeof x==='string')return 'v:'+x;if(!x||typeof x!=='object'||Array.isArray(x))return null;if(x.id!=null)return 'i:'+x.id;if(x.uid!=null)return 'u:'+x.uid;if(x.sym!=null)return 's:'+x.ex+':'+x.sym;if(x.sec!=null)return 'c:'+x.sec;return null}
+function merge3(b,l,r,pl){
+  if(J_(l)===J_(r))return l;if(b!==undefined){if(J_(l)===J_(b))return r;if(J_(r)===J_(b))return l}
+  if(Array.isArray(l)&&Array.isArray(r)){
+    const B=Array.isArray(b)?b:[],kb=B.map(mKey),kl=l.map(mKey),kr=r.map(mKey);
+    if([...kb,...kl,...kr].some(k=>k==null)||new Set(kl).size!==kl.length||new Set(kr).size!==kr.length||new Set(kb).size!==kb.length)return pl?l:r;
+    const mb=new Map(B.map((x,i)=>[kb[i],x])),ml=new Map(l.map((x,i)=>[kl[i],x])),mr=new Map(r.map((x,i)=>[kr[i],x]));
+    const com=k=>mb.has(k)&&ml.has(k)&&mr.has(k),oB=kb.filter(com).join('|'),oL=kl.filter(com).join('|'),oR=kr.filter(com).join('|');
+    const P=(oR===oB&&oL!==oB)||(oR!==oB&&oL!==oB&&pl)?kl:kr,O=P===kl?kr:kl,inP=new Set(P);
+    const ins=new Map();let prev=null;for(const k of O){if(inP.has(k))prev=k;else{const a=ins.get(prev)||[];a.push(k);ins.set(prev,a)}}
+    const out=[],seen=new Set();
+    const add=k=>{if(seen.has(k))return;seen.add(k);const L=ml.has(k),Rr=mr.has(k);
+      if(L&&Rr)out.push(merge3(mb.get(k),ml.get(k),mr.get(k),pl));
+      else if(!mb.has(k))out.push(L?ml.get(k):mr.get(k));          // 한쪽에서 새로 추가
+      else{const x=L?ml.get(k):mr.get(k);if(J_(x)!==J_(mb.get(k)))out.push(x)}};   // 한쪽에서 삭제 (다른 쪽이 그사이 고쳤으면 살림)
+    (ins.get(null)||[]).forEach(add);for(const k of P){add(k);(ins.get(k)||[]).forEach(add)}
+    return out}
+  if(l&&r&&typeof l==='object'&&typeof r==='object'&&!Array.isArray(l)&&!Array.isArray(r)){
+    const bb=b&&typeof b==='object'&&!Array.isArray(b)?b:{},o={};
+    for(const k of new Set([...Object.keys(r),...Object.keys(l)])){const iL=k in l,iR=k in r;
+      if(iL&&iR)o[k]=merge3(bb[k],l[k],r[k],pl);
+      else if(iL){if(!(k in bb)||J_(l[k])!==J_(bb[k]))o[k]=l[k]}
+      else{if(!(k in bb)||J_(r[k])!==J_(bb[k]))o[k]=r[k]}}
+    return o}
+  return pl?l:r}
 const GIST_FILE='coinchart.json',GIST_DESC='coin-chart-sync';
 async function gh(path,opt={}){
   const r=await fetch('https://api.github.com'+path,{method:opt.method||'GET',body:opt.body,cache:'no-store',headers:Object.assign({'Authorization':'Bearer '+SY.cfg.token,'Accept':'application/vnd.github+json'},opt.body?{'Content-Type':'application/json'}:{})});
@@ -3583,9 +3637,17 @@ async function syncNow(){
     try{g=await gh('/gists/'+SY.cfg.gistId)}catch(e){if(e.status===404){SY.cfg.gistId=null;await findOrCreateGist();g=await gh('/gists/'+SY.cfg.gistId)}else throw e}
     const f=g.files&&g.files[GIST_FILE];let remote={items:{}};
     if(f){const txt=f.truncated?await (await fetch(f.raw_url,{cache:'no-store'})).text():f.content;try{remote=JSON.parse(txt)||remote}catch(_){}}
+    try{mtMerge(JSON.parse(localStorage.getItem('cchart:mt')||'{}'))}catch(_){}
+    let BASE={};try{BASE=JSON.parse(localStorage.getItem('cchart:sbase')||'{}')||{}}catch(_){}
     const R=remote.items||{},L=localItems(),merged={},changed=[];let push=false;
     for(const k of new Set([...Object.keys(R),...Object.keys(L)])){
-      const r=R[k],l=L[k];
+      const r=R[k],l=L[k],bs=BASE[k];
+      if(r&&l&&r.d!==l.d&&bs!=null){
+        if(l.d===bs){if(!(k==='dr:'+dr.key&&(dr.creating||dr.moving))){try{localStorage.setItem('cchart:'+k,r.d)}catch(_){}MT[k]=Math.max(r.t,MT[k]||0);merged[k]=r;changed.push(k);continue}}   // 내 쪽은 그대로, 다른 기기가 고침
+        else if(r.d===bs){merged[k]={t:Math.max(l.t,r.t+1),d:l.d};MT[k]=merged[k].t;push=true;continue}   // 내 쪽만 고침
+        else{let m=null;try{m=J_(merge3(JSON.parse(bs),JSON.parse(l.d),JSON.parse(r.d),l.t>=r.t))}catch(_){}   // 둘 다 고침 → 합치기
+          if(m!=null){const t=Math.max(l.t,r.t)+1;MT[k]=t;merged[k]={t,d:m};push=true;if(m!==l.d){try{localStorage.setItem('cchart:'+k,m)}catch(_){}changed.push(k)}continue}}
+      }
       if(r&&(!l||r.t>l.t)){
         if(k==='dr:'+dr.key&&(dr.creating||dr.moving)){merged[k]=l||r;push=true;continue}
         try{localStorage.setItem('cchart:'+k,r.d)}catch(_){}MT[k]=r.t;merged[k]=r;changed.push(k);
@@ -3594,6 +3656,7 @@ async function syncNow(){
     try{localStorage.setItem('cchart:mt',JSON.stringify(MT))}catch(_){}
     if(changed.length)applyChanged(changed);
     if(push)await gh('/gists/'+SY.cfg.gistId,{method:'PATCH',body:JSON.stringify({files:{[GIST_FILE]:{content:JSON.stringify({app:'coin-chart',v:1,updated:Date.now(),items:merged})}}})});
+    try{const nb={};for(const [k,v] of Object.entries(merged))if(v&&v.d!=null)nb[k]=v.d;localStorage.setItem('cchart:sbase',JSON.stringify(nb))}catch(_){try{localStorage.removeItem('cchart:sbase')}catch(__){}}
     SY.last=Date.now();SY.err='';
   }catch(e){
     console.warn(e);SY.err=e.status===401?'토큰이 틀렸거나 만료됐어요. 새 토큰을 넣어 주세요.':e.status===403?'GitHub 요청이 거절됐어요(권한 또는 요청 한도). 토큰의 gist 권한을 확인하세요.':'GitHub에 연결하지 못했어요. 인터넷 연결을 확인하세요.';
@@ -4224,7 +4287,7 @@ $$('#strip .sbtn').forEach(b=>b.classList.toggle('on',b.dataset.rp===S.rp));
 applySettings();renderLeft();renderAlerts();renderTree();updateScaleBtns();tick1s();
 loadChart();
 fitAppH();setTimeout(fitAppH,500);topMoreChk();setTimeout(topMoreChk,600);
-window.__cc={MIX,computeMix,mixSwings,labState:()=>({labOpen,LABH}),checkAlerts,ALERTS:()=>ALERTS,WATCH:()=>WATCH,SET,app,setIv,setType,TOOLS,FEEDS,IND,newInd,computeSR,srPick,SRS,LAB,refreshSR,drawSR,ch,dr,S,INDS:()=>INDS,addInd,setTool,setSymbol,loadChart,openSearch,openIndDlg};
+window.__cc_exp=exportBackup;window.__cc={wAddSym,wDel,removeInd,applyLayout:L=>applyLayout(L),viewTimes:()=>viewTimes(),VS,syncNow:()=>syncNow(),SY,MTget:()=>MT,WLget:()=>WL,MIX,computeMix,mixSwings,labState:()=>({labOpen,LABH}),checkAlerts,ALERTS:()=>ALERTS,WATCH:()=>WATCH,SET,app,setIv,setType,TOOLS,FEEDS,IND,newInd,computeSR,srPick,SRS,LAB,refreshSR,drawSR,ch,dr,S,INDS:()=>INDS,addInd,setTool,setSymbol,loadChart,openSearch,openIndDlg};
 
 }
 </script>
