@@ -24,6 +24,7 @@ kbd{font:11px/1 inherit;color:var(--tx2);margin-left:auto;padding-left:16px}
 #cells.L3,#cells.L4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}#cells.L3 .cell[data-cell="1"]{grid-row:1/3}
 .cell{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;outline:1px solid var(--line2);outline-offset:-1px;border-radius:3px;overflow:hidden}
 #cells:not(.L1) .cell.act{outline:2px solid var(--ac)}
+#cells{position:relative}#cells .cell.mbig{position:absolute;inset:0;z-index:20}
 .cell iframe{flex:1;border:0;width:100%;min-height:0;display:block;background:var(--bg)}
 .cell #chartBox{flex:1;min-height:0}.cell #bottom{flex:none;height:32px}
 html.embed #app{grid-template-columns:0 minmax(0,1fr) 0 0;grid-template-rows:38px minmax(0,1fr) 0;gap:0}
@@ -105,6 +106,8 @@ html.embed #top{padding:0 4px}html.embed #indBtn span,html.embed #cmpBtn span{di
 .bbtn{height:24px;padding:0 8px;border-radius:5px;color:var(--tx);font-size:12.5px;white-space:nowrap}.bbtn:hover{background:var(--p2)}.bbtn.on{color:var(--ac)}
 #clock{color:var(--tx);font-size:12.5px;padding:0 6px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #right{grid-row:2/4;background:var(--bg);display:flex;flex-direction:column;min-width:0;overflow:hidden;position:relative}
+#cellEye.off{background:rgba(255,193,7,.18);color:#ffc107}
+#shTag{position:absolute;top:8px;right:80px;z-index:6;font-size:12px;padding:3px 10px;border-radius:6px;background:#2b2412;color:#ffc107;border:1px solid rgba(255,193,7,.45);cursor:pointer;white-space:nowrap}
 #rpGrip{position:absolute;left:0;top:4px;width:14px;height:36px;z-index:5;cursor:ew-resize;touch-action:none}
 #rpGrip::after{content:'';position:absolute;left:4px;top:6px;width:4px;height:24px;border-radius:2px;background:#fff;opacity:.85}
 #rpGrip:hover::after,#rpGrip.on::after{background:var(--ac);opacity:1}
@@ -235,7 +238,7 @@ body.wdragging,body.wdragging *{cursor:grabbing!important;user-select:none}
 .frm .row{display:flex;gap:8px;align-items:center}
 .frm input[type=checkbox]{width:18px;height:18px;accent-color:var(--ac)}
 .menu{position:fixed;z-index:66;background:var(--panel);border:1px solid var(--line2);border-radius:8px;padding:4px 0;min-width:200px;box-shadow:0 10px 30px rgba(0,0,0,.45);max-height:80vh;overflow-y:auto}
-.mi{display:flex;align-items:center;gap:10px;height:34px;padding:0 14px;cursor:pointer;white-space:nowrap}.mi:hover{background:var(--p2)}.mi.on{color:var(--ac)}.mi.dis{opacity:.4;pointer-events:none}
+.mi{display:flex;align-items:center;gap:10px;height:34px;padding:0 14px;cursor:pointer;white-space:nowrap}.mi:hover{background:var(--p2)}.mi.on{color:var(--ac)}.mi.mchk{color:var(--tx)}.mck{width:16px;height:16px;border:1.5px solid var(--tx2);border-radius:4px;flex:none;display:grid;place-items:center;font-size:12px;line-height:1}.mi.on .mck{background:var(--ac);border-color:var(--ac)}.mi.on .mck::after{content:'✓';color:#fff}.mi.mchk:not(.on){color:var(--tx2)}.mi.dis{opacity:.4;pointer-events:none}
 .mi .mlock{margin-left:auto;color:var(--tx2);width:26px;height:26px;display:grid;place-items:center;border-radius:5px;opacity:.55}.mi .mlock:hover{background:var(--line2);opacity:1}.mi .mlock.on{color:#f7c948;opacity:1}.mi kbd+.mlock{margin-left:6px}
 .mi .star{margin-left:auto;color:var(--tx2);width:22px;height:22px;display:grid;place-items:center}.mi .star.on{color:#f7c948}
 .msep{height:1px;background:var(--line2);margin:4px 0}
@@ -297,6 +300,7 @@ html.embed #rpBtn,html.embed #topMore{display:none!important}
   <button id="saveBtn" class="tbtn" title="저장 (Ctrl+S)"></button>
   <input id="impFile" type="file" accept=".json,application/json" hidden>
   <div class="grow"></div>
+  <button id="cellEye" class="tbtn ico" title="이 칸 드로잉 숨기기" hidden></button>
   <span id="conn" class="conn" title="실시간 연결 상태"></span>
   <button id="syncBtn" class="tbtn ico" title="클라우드 동기화 꺼짐"></button>
   <button id="alertBtn" class="tbtn hide-s" title="알림 추가 (Alt+A)"></button>
@@ -1410,7 +1414,7 @@ class Drawings{
   constructor(ch,app){
     this.ch=ch;this.app=app;this.list=[];this.sel=null;this.hoverId=null;
     this.creating=null;this.step=0;this.moving=null;this.undo=[];this.redo=[];
-    this.hideAll=false;this.lockAll=false;this.key='';this.lastStyle=store.get('dstyle',{});
+    this.hideAll=false;this.hideTypes=new Set();this.lockAll=false;this.key='';this.lastStyle=store.get('dstyle',{});
   }
   load(key){this.flush();this.key=key;this.meas=null;this.list=store.get('dr:'+key,[]);this.sel=null;this.creating=null;this.moving=null;this.undo=[];this.redo=[];this.app.onDrawChange?.()}
   save(){clearTimeout(this._st);this._pend=true;const k=this.key;this._st=setTimeout(()=>{this._pend=false;store.set('dr:'+k,this.list)},250);this.app.onDrawChange?.()}
@@ -1459,7 +1463,7 @@ class Drawings{
       this.select(null);this.ch.dirty=true;return true}
     const tool=this.app.tool;
     if(TOOLS[tool])return this.createDown(x,y,e);
-    if(this.hideAll){this.select(null);return false}
+    if(this.hid){this.select(null);return false}
     const h=this.hitAny(x,y);
     if(h){
       this.select(h.d.id);
@@ -1468,7 +1472,10 @@ class Drawings{
     }
     this.select(null);return false;
   }
+  get hid(){return this.hideAll}
+  isH(d){return d.hidden||this.hideTypes.has(d.type)}   // 하나씩 숨김 또는 화면 나누기에서 종류별로 숨김
   createDown(x,y,e){
+    if(this.hideTypes.has(this.app.tool))this.onTypeShow?.(this.app.tool);   // 숨긴 종류를 새로 그리면 그 종류는 다시 보이게
     const tool=this.app.tool,T=TOOLS[tool],q=this.pt(x,y,tool==='brush');
     if(this.creating){
       const d=this.creating;d.pts[this.step]=this.constrain(d,q,e);
@@ -1551,7 +1558,7 @@ class Drawings{
     if(this.creating){this.createMove(x,y);return 'crosshair'}
     if(TOOLS[this.app.tool]){this.ghost=GHOST.includes(this.app.tool)?{type:this.app.tool,pts:[this.pt(x,y)],s:this.styleFor(this.app.tool)}:null;this.ch.dirty=true;return 'crosshair'}
     this.ghost=null;
-    if(this.hideAll)return null;
+    if(this.hid)return null;
     const h=this.hitAny(x,y),id=h?h.d.id:null;
     if(id!==this.hoverId){this.hoverId=id;this.ch.dirty=true}
     return h?(h.d.locked||this.lockAll?'default':DOT_CURSOR):null;
@@ -1575,7 +1582,7 @@ class Drawings{
     const s=this.selD;
     if(s&&!s.hidden){const G=s.pts.map(q=>this.P(q));for(const hd of this.handles(s,G))if(Math.hypot(hd.x-x,hd.y-y)<=8)return {d:s,h:hd.i}}
     for(let k=L.length-1;k>=0;k--){
-      const d=L[k];if(d.hidden||d===this.creating)continue;
+      const d=L[k];if(this.isH(d)||d===this.creating)continue;
       const G=d.pts.map(q=>this.P(q));
       for(const hd of this.handles(d,G))if(Math.hypot(hd.x-x,hd.y-y)<=6)return {d,h:hd.i};
       if(this.hitBody(d,G,x,y))return {d,h:-1};
@@ -1616,16 +1623,16 @@ class Drawings{
   /* 렌더링 */
   render(c){
     if(this.ghost&&TOOLS[this.app.tool]===TOOLS[this.ghost.type]&&!this.creating){c.save();c.globalAlpha=.55;if(this.ghost.type!=='vline')this.renderOne(c,this.ghost);c.restore()}
-    if(this.hideAll&&!this.creating)return;
+    if(this.hid&&!this.creating)return;
     const W=this.ch.plotW;
-    for(const d of this.list){if(d.hidden||(this.hideAll&&d!==this.creating))continue;if(d.type==='vline')continue;if(this.offscreen(d,W))continue;this.renderOne(c,d)}
+    for(const d of this.list){if(this.isH(d)||(this.hid&&d!==this.creating))continue;if(d.type==='vline')continue;if(this.offscreen(d,W))continue;this.renderOne(c,d)}
     if(this.meas){const P=this.meas.pts;for(let i=1;i<P.length;i++)this.renderOne(c,{type:'dprange',pts:[P[i-1],P[i]],s:{c:'#2962ff',w:1,dash:0},meas:true,cum:i>=2?P[0]:null})}
   }
   renderAll(c){
     const ch=this.ch;
     const gs=this.ghost&&this.app.tool===this.ghost.type&&!this.creating&&(this.ghost.type==='vline'||this.ghost.type==='crossl')?[this.ghost]:[];
     for(const d of [...this.list,...gs]){const gh=d===this.ghost;if(gh){c.save();c.globalAlpha=.55}
-      if(!gh&&(d.hidden||(this.hideAll&&d!==this.creating))){continue}
+      if(!gh&&(this.isH(d)||(this.hid&&d!==this.creating))){continue}
       if(d.type==='vline'||d.type==='crossl'){
         const G=this.P(d.pts[0]),x=Math.round(G.x)+.5;c.strokeStyle=d.s.c;c.lineWidth=d.s.w;c.setLineDash(dashArr(d.s.dash,d.s.w));
         c.beginPath();c.moveTo(x,0);c.lineTo(x,ch.PH);c.stroke();c.setLineDash([]);
@@ -1634,7 +1641,7 @@ class Drawings{
     }
     // 핸들
     const s=this.selD;
-    if(s&&!s.hidden&&!(this.hideAll)){
+    if(s&&!this.isH(s)&&!(this.hid)){
       const G=s.pts.map(q=>this.P(q));c.lineWidth=1.5;
       for(const hd of this.handles(s,G)){c.fillStyle='#131722';c.strokeStyle='#2962ff';c.beginPath();c.arc(hd.x,hd.y,5,0,7);c.fill();c.stroke()}
       if(s.type==='brush'||s.type==='text'){
@@ -1762,9 +1769,9 @@ class Drawings{
   axisLabels(){
     const out=[];
     if(this.meas){const P=this.meas.pts;P.forEach((q,i)=>{const r=i?P[i-1]:(P[1]||q);out.push({p:q.p,bg:(i?q.p>=r.p:r.p>=q.p)?'#2962ff':'#f23645'})})}
-    if(this.hideAll)return out;
+    if(this.hid)return out;
     for(const d of this.list){
-      if(d.hidden)continue;
+      if(this.isH(d))continue;
       if(d.type==='hline'||d.type==='hray'||d.type==='crossl')out.push({p:d.pts[0].p,bg:d.s.c});
       else if(d.id===this.sel&&d.type!=='brush'){
         if(d.type==='long'||d.type==='short'){out.push({p:d.pts[0].p,bg:'#787b86'},{p:d.pts[1].p,bg:'#089981'},{p:d.pts[2].p,bg:'#f23645'})}
@@ -1776,8 +1783,8 @@ class Drawings{
   timeLabels(){
     const out=[];
     if(this.meas){const P=this.meas.pts;P.forEach((q,i)=>{const r=i?P[i-1]:(P[1]||q);out.push({t:q.t,bg:(i?q.p>=r.p:r.p>=q.p)?'#2962ff':'#f23645'})})}
-    if(this.hideAll)return out;
-    for(const d of this.list){if(d.hidden)continue;
+    if(this.hid)return out;
+    for(const d of this.list){if(this.isH(d))continue;
       if(d.type==='vline'||d.type==='crossl')out.push({t:d.pts[0].t,bg:d.s.c});
       else if(d.id===this.sel&&!['hline','hray','brush','text'].includes(d.type))d.pts.slice(0,2).forEach(q=>out.push({t:q.t,bg:'#2962ff'}));
     }
@@ -2210,14 +2217,14 @@ function closeMenu(){if(curMenu){curMenu.remove();curMenu=null}}
 function menu(x,y,items){
   closeMenu();const m=document.createElement('div');m.className='menu';
   m.innerHTML=items.map((it,i)=>it==='-'?'<div class="msep"></div>':it.head?`<div class="mhd">${esc(it.head)}</div>`:
-    `<div class="mi${it.on?' on':''}${it.dis?' dis':''}" data-i="${i}">${it.icon?ico(it.icon,20):''}<span>${esc(it.label)}</span>${it.key?`<kbd>${it.key}</kbd>`:''}${it.star!=null?`<span class="star${it.star?' on':''}" data-star="${i}">${ico('star',16)}</span>`:''}${it.lock!=null?`<span class="mlock${it.lock?' on':''}" data-lock="${i}" title="${it.lock?'자동 잠금 켜짐 — 그은 선이 바로 잠겨요 (누르면 끔)':'누르면 이 도구로 그은 선을 자동으로 잠가요'}">${ico(it.lock?'lock':'unlock',16)}</span>`:''}</div>`).join('');
+    `<div class="mi${it.on?' on':''}${it.dis?' dis':''}${it.keep?' mchk':''}" data-i="${i}">${it.keep?'<span class="mck"></span>':''}${it.icon?ico(it.icon,20):''}<span>${esc(it.label)}</span>${it.key?`<kbd>${it.key}</kbd>`:''}${it.star!=null?`<span class="star${it.star?' on':''}" data-star="${i}">${ico('star',16)}</span>`:''}${it.lock!=null?`<span class="mlock${it.lock?' on':''}" data-lock="${i}" title="${it.lock?'자동 잠금 켜짐 — 그은 선이 바로 잠겨요 (누르면 끔)':'누르면 이 도구로 그은 선을 자동으로 잠가요'}">${ico(it.lock?'lock':'unlock',16)}</span>`:''}</div>`).join('');
   $('#menuRoot').appendChild(m);
   const r=m.getBoundingClientRect();m.style.left=clamp(x,4,innerWidth-r.width-4)+'px';m.style.top=clamp(y,4,innerHeight-r.height-4)+'px';
   m.addEventListener('pointerdown',e=>e.stopPropagation());
   m.addEventListener('click',e=>{
     const st=e.target.closest('[data-star]');if(st){items[+st.dataset.star].onStar?.();return}
     const lk=e.target.closest('[data-lock]');if(lk){const it=items[+lk.dataset.lock];it.lock=!!it.onLock?.();lk.classList.toggle('on',it.lock);lk.innerHTML=ico(it.lock?'lock':'unlock',16);lk.title=it.lock?'자동 잠금 켜짐 — 그은 선이 바로 잠겨요 (누르면 끔)':'누르면 이 도구로 그은 선을 자동으로 잠가요';return}
-    const el=e.target.closest('.mi');if(!el)return;const it=items[+el.dataset.i];closeMenu();it.fn?.();
+    const el=e.target.closest('.mi');if(!el)return;const it=items[+el.dataset.i];if(it.keep){it.fn?.();el.classList.toggle('on',!!it.isOn?.());return}closeMenu();it.fn?.();
   });
   curMenu=m;
 }
@@ -2351,12 +2358,12 @@ async function loadMore(){
 function recompute(){
   ch.opt.type=S.type;ch.computeDisp();
   const B=ch.bars;
-  ch.inds=INDS.map(inst=>{
+  ch.inds=INDS.filter(inst=>!VH.has(indGrp(inst))).map(inst=>{
     const def=IND[inst.id];if(!def)return null;
     let res={};try{res=def.calc(B,inst.p,{iv:ch.iv})||{}}catch(e){console.error(e)}
     return {inst,def,res,pane:def.pane?inst.uid:'main'};
   }).filter(Boolean);
-  addCmpInds(B);
+  if(!VH.has('cmp'))addCmpInds(B);
   ch.syncPanes(ch.inds.filter(i=>i.pane!=='main'&&!i.inst.hidden).map(i=>i.pane));   // 숨긴 별도창 지표는 창째로 숨김
   for(const it of ch.inds)if(it.cmp&&it.pane!=='main'){const P=ch.paneByKey(it.pane);if(P){const c=it.cmp;P.fmt=v=>fmtPx(v,c.ex,c.sym)}}
 }
@@ -2491,7 +2498,7 @@ $('#ivMore').addEventListener('pointerdown',e=>e.stopPropagation());
 $('#typeBtn').addEventListener('pointerdown',e=>e.stopPropagation());
 $('#typeBtn').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect();menu(r.left,r.bottom+4,TYPES.map(([k,l])=>({label:l,icon:k,on:k===S.type,fn:()=>setType(k)})))});
 $('#symBtn').onclick=()=>openSearch('switch');
-$('#indBtn').onclick=openIndDlg;
+$('#indBtn').onclick=()=>{if(!cellDo('indDlg'))openIndDlg()};   // 화면 나누기: 선택한(테두리) 칸에 지표
 $('#undoBtn').onclick=()=>{if(!cellDo('undo'))dr.doUndo()};$('#redoBtn').onclick=()=>{if(!cellDo('redo'))dr.doRedo()};
 $('#alertBtn').onclick=()=>openAlertDlg();
 $('#setBtn').onclick=openSettings;
@@ -2592,11 +2599,39 @@ function groupMenu(g,el){const r=el.getBoundingClientRect();
       lock:g.id==='lines'?!!AUTOLOCK[t]:null,onLock:()=>{AUTOLOCK[t]=!AUTOLOCK[t];if(!AUTOLOCK[t])delete AUTOLOCK[t];store.set('autoLock',AUTOLOCK);renderLeft();toast(`${esc(toolName(t))}: 자동 잠금 ${AUTOLOCK[t]?'켬 — 그을 때마다 바로 잠겨요':'끔'}`,'',1500);return !!AUTOLOCK[t]}})).concat(leftPtr!=='mouse'&&g.items.includes(app.tool)?['-',{label:'그리기 그만 (선택 해제)',icon:'close',fn:()=>setTool(null)}]:[]))}
 /* 화면 나누기: 되돌리기·전부 삭제는 선택한 칸에, 잠금·숨김·계속 그리기는 모든 칸에 같이 */
 function cellDo(a,v){const c=curCell();if(c>1){cellWin(c).postMessage({cc:'cmd',a,v},'*');return true}return false}
+/* 화면 나누기 전용: 칸마다 종류별로 잠시 숨기기 (저장 안 함 → 새로고침하면 다시 보임)
+   지표: 이동평균선 / 거래량 / 그 밖의 지표 / 겹치기,  드로잉: 수평·수직선 / 추세·연장선 / 피보나치 / 도형·글자 등 — 종류마다 한꺼번에 */
+const VG=[['ma','이동평균선 (MA·EMA 등)','i','이평선'],['vol','거래량','i','거래량'],['ind','그 밖의 지표','i','지표'],['cmp','겹치기 종목','i','겹치기'],
+  ['hl','수평선·수직선','d','수평선'],['tr','추세선·연장선·채널','d','추세선'],['fib','피보나치','d','피보나치'],['etc','도형·글자·범위·포지션','d','도형']];
+const VGT={hl:['hline','hray','vline','crossl'],tr:['trend','ray','ext','arrow','channel'],fib:['fib','fibext','fibch'],etc:['rect','ellipse','triangle','brush','text','prange','drange','dprange','long','short']};
+const MAIDS=['sma','smaset','ema','wma','hma'];
+let VH=new Set();
+const indGrp=inst=>inst.id==='vol'?'vol':MAIDS.includes(inst.id)?'ma':'ind';
+const splitOn=()=>EMBED||!!$('#cells');
+function applyVis(){if(!splitOn())VH.clear();const T=new Set();for(const g of VH)(VGT[g]||[]).forEach(t=>T.add(t));dr.hideTypes=T;
+  if(dr.sel&&T.has(dr.sel.type))dr.select(null);needCompute=true;ch.dirty=true;shUi();if(S.rp==='rpTree')try{renderTree()}catch(_){}}
+function shUi(){const b=$('#cellEye');if(!b)return;const on=splitOn();b.hidden=!on;const h=on&&VH.size>0;
+  b.classList.toggle('off',h);b.innerHTML=ico(h?'eyeoff':'eye',20);b.title='이 칸에서 보일 것 고르기 (지표·드로잉)';
+  let t=$('#shTag');if(h&&!t){t=document.createElement('div');t.id='shTag';t.title='눌러서 모두 다시 보이기';t.onclick=()=>{VH.clear();applyVis()};$('#chartBox').append(t)}else if(!h&&t)t.remove();
+  if(h&&t){t.textContent='숨김: '+VG.filter(g=>VH.has(g[0])).map(g=>g[3]).join(' · ');const bw=$('#chartBox').clientWidth;if(ch.plotW&&bw)t.style.right=Math.max(8,bw-ch.plotW+8)+'px'}}
+function visBroadcast(){for(let k=2;k<=MAXC;k++)cellWin(k)?.postMessage({cc:'cmd',a:'vis',v:[...VH]},'*')}
+function visMenu(x,y,all){
+  const after=()=>{applyVis();if(all)visBroadcast()};
+  const it=([g,name])=>({label:name,keep:true,on:!VH.has(g),isOn:()=>!VH.has(g),fn:()=>{VH.has(g)?VH.delete(g):VH.add(g);after()}});
+  menu(x,y,[{head:all?'모든 칸에서 보이기 (체크 = 보임)':'이 칸에서 보이기 (체크 = 보임)'},{head:'지표'},...VG.filter(g=>g[2]==='i').map(it),{head:'드로잉'},...VG.filter(g=>g[2]==='d').map(it),'-',
+    {label:'모두 보이기',icon:'eye',fn:()=>{VH.clear();after()}},
+    {label:'지표만 모두 숨기기',icon:'eyeoff',fn:()=>{VG.forEach(g=>g[2]==='i'?VH.add(g[0]):VH.delete(g[0]));after()}},
+    {label:'드로잉만 모두 숨기기',icon:'eyeoff',fn:()=>{VG.forEach(g=>g[2]==='d'?VH.add(g[0]):VH.delete(g[0]));after()}}])}
+dr.onTypeShow=t=>{for(const [g,L] of Object.entries(VGT))if(L.includes(t))VH.delete(g);applyVis()};
+$('#cellEye').onclick=e=>{const b=e.currentTarget,open=()=>{const r=b.getBoundingClientRect();visMenu(r.right-260,r.bottom+4,false)};
+  if(EMBED&&innerHeight<560){window.__bigMenu=true;window.__bigMenuOpening=true;window.__cellBig?.();setTimeout(()=>{open();window.__bigMenuOpening=false},180)}   // 작은 칸: 잠시 크게 펼친 뒤 목록 열기
+  else open()};setTimeout(shUi,0);
 function drFlags(){return {lock:dr.lockAll,hide:dr.hideAll,keep:app.keepDrawing}}
 function cellsFlags(){if(EMBED||!$('#cells'))return;const f=drFlags();for(let k=2;k<=MAXC;k++)cellWin(k)?.postMessage({cc:'cmd',a:'flags',v:f},'*')}
 function cellCmd(a,v){
   if(a==='undo')dr.doUndo();else if(a==='redo')dr.doRedo();
-  else if(a==='trashDr')dr.removeAll();else if(a==='trashInd')removeAllInds();
+  else if(a==='indDlg'){openIndDlg();return}else if(a==='cmpDlg'){openSearch('compare');return}
+  else if(a==='trashDr')dr.removeAll();else if(a==='vis'){VH=new Set(v||[]);applyVis()}else if(a==='trashInd')removeAllInds();
   else if(a==='flags'&&v){dr.lockAll=!!v.lock;if(dr.hideAll!==!!v.hide){dr.hideAll=!!v.hide;dr.select(null)}app.keepDrawing=!!v.keep}
   renderLeft();ch.dirty=true}
 function leftTg(tg){
@@ -2977,7 +3012,7 @@ function addCmp(ex,sym,m='pct'){
 function renderCmpBtn(){$('#cmpBtn').innerHTML=ico('compare',24)+`<span>겹치기${CMP.length?' '+CMP.length:''}</span>`;$('#cmpBtn').classList.toggle('on',CMP.length>0)}
 renderCmpBtn();
 $('#cmpBtn').addEventListener('pointerdown',e=>e.stopPropagation());
-$('#cmpBtn').onclick=()=>openSearch('compare');
+$('#cmpBtn').onclick=()=>{if(!cellDo('cmpDlg'))openSearch('compare')};
 const clearCmp=()=>{CMP=[];saveCmp();loadCompares();needCompute=true;ch.dirty=true;renderCmpBtn()};
 
 /* ---------- 화면 나누기 (1~4칸) ---------- */
@@ -3075,7 +3110,7 @@ function openSplits(){
 function applyLayout(L){
   if(EMBED)return;
   const root=$('#app');let cells=$('#cells');const need=layoutN(L);
-  if(need===1){if(cells){root.insertBefore($('#chartBox'),$('#right'));root.insertBefore($('#bottom'),$('#right'));cells.remove()}ACTIVE=1;return}
+  if(need===1){if(cells){root.insertBefore($('#chartBox'),$('#right'));root.insertBefore($('#bottom'),$('#right'));cells.remove()}ACTIVE=1;VH.clear();applyVis();return}
   if(!cells){cells=document.createElement('div');cells.id='cells';root.insertBefore(cells,$('#right'));
     const c1=document.createElement('div');c1.className='cell';c1.dataset.cell='1';c1.append($('#chartBox'),$('#bottom'));cells.append(c1)}
   cells.className='L'+L;
@@ -3087,10 +3122,17 @@ function applyLayout(L){
   if(need>=5){const top=Math.ceil(need/2);cells.style.gridTemplateColumns='repeat(12,minmax(0,1fr))';cells.style.gridTemplateRows='1fr 1fr';
     for(let k=1;k<=need;k++){const c=cells.querySelector(`.cell[data-cell="${k}"]`);if(!c)continue;const r1=k<=top,span=12/(r1?top:need-top);c.style.gridRow=r1?'1':'2';c.style.gridColumn='span '+span}}
   else{cells.style.gridTemplateColumns=cells.style.gridTemplateRows='';cells.querySelectorAll('.cell').forEach(c=>{c.style.gridRow=c.style.gridColumn=''})}
-  if(ACTIVE>need)ACTIVE=1;markActive();$('#layoutBtn')?.classList.toggle('on',VS.on||VS.iv);
+  if(ACTIVE>need)ACTIVE=1;markActive();shUi();$('#layoutBtn')?.classList.toggle('on',VS.on||VS.iv);
 }
 if(EMBED){
   document.addEventListener('pointerdown',()=>{try{parent.postMessage({cc:'active',cell:CELL},'*')}catch(_){}},true);
+  // 칸 안에서 창(지표·겹치기·설정 등)이 열리면 그 칸을 잠시 크게 펼쳐서 창이 비좁지 않게
+  // 펼친 뒤 칸 높이가 커지면, 작은 칸에서 열려 비좁던 떠 있는 창도 같이 키움
+  window.addEventListener('resize',()=>{for(const el of document.querySelectorAll('#modalRoot .mback.float .modal')){const H=Math.min(720,innerHeight-80),h=el.getBoundingClientRect().height;if(h<H-4){el.style.height=H+'px';el.style.top=Math.max(4,Math.min(parseFloat(el.style.top)||40,innerHeight-H-8))+'px'}
+    const W=Math.min(parseFloat(el.style.width)||480,innerWidth-16);el.style.width=W+'px';el.style.left=Math.max(4,Math.min(parseFloat(el.style.left)||8,innerWidth-W-8))+'px'}});
+  {let mo=false;const sync=()=>{if(window.__bigMenu&&!document.querySelector('#menuRoot .menu')&&!window.__bigMenuOpening)window.__bigMenu=false;
+     const o=!!document.querySelector('#modalRoot .mback')||!!window.__bigMenu;if(o!==mo){mo=o;try{parent.postMessage({cc:'cellModal',cell:CELL,open:o},'*')}catch(_){}}};
+   window.__cellBig=sync;const ob=new MutationObserver(sync);ob.observe($('#modalRoot'),{childList:true});ob.observe($('#menuRoot'),{childList:true})}
   window.addEventListener('message',e=>{const d=e.data;if(!d||!d.cc||e.source!==parent)return;if(d.cc==='sym')setSymbol(d.ex,d.sym);else if(d.cc==='tool')setTool(d.t,true);else if(d.cc==='cmd')cellCmd(d.a,d.v);else if(d.cc==='vsync'){VS.on=!!d.on;VS.iv=!!d.iv;VS.last=null}else if(d.cc==='view'){VS.on=true;applyView({tL:d.tL,tR:d.tR})}else if(d.cc==='iv'){VS.iv=true;setIv(d.iv,true)}else if(d.cc==='cross')applyCross(d)
     else if(d.cc==='lab'){if(d.a==='stat')openStat();else if(d.a==='toggle')toggleTest(d.k);else if(d.k==='tvl')openTVL();else if(d.k==='tvf')openTVF();else openLab()}
     else if(d.cc==='sendView'){if(d.iv)try{parent.postMessage({cc:'iv',cell:CELL,iv:S.iv},'*')}catch(_){}if(d.view)sendView(viewTimes())}});
@@ -3100,6 +3142,7 @@ if(EMBED){
   $('#layoutBtn').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),cur=store.get('layout','1');
     const SP=store.get('splits',[])||[];
     menu(Math.max(8,r.right-290),r.bottom+4,[{head:'화면 나누기'},...LAYOUTS.map(([k,l])=>({label:l,icon:'layout'+k,on:cur===k,fn:()=>{store.set('layout',k);applyLayout(k)}})),'-',
+      ...(layoutN(cur)>1?[{head:'보이기 (모든 칸)'},{label:'모든 칸 보이기 설정 (지표·드로잉 종류별)…',icon:'eye',fn:()=>visMenu(Math.max(8,r.right-290),r.bottom+4,true)},'-']:[]),
       {head:'저장한 화면 구성'},...SP.map(x=>({label:`${x.name}  ·  ${layoutN(x.L)}칸`,icon:'layout'+x.L,fn:()=>loadSplit(x.id)})),
       {label:'지금 화면 구성 저장…',icon:'save',fn:saveSplitAsk},...(SP.length?[{label:'저장한 구성 관리 (이름·순서·삭제)',icon:'list',fn:openSplits}]:[]),'-',
       {head:'선택한 칸(파란 테두리) 기준으로 맞추기'},
@@ -3107,12 +3150,13 @@ if(EMBED){
   window.addEventListener('message',e=>{const d=e.data;if(!d||!d.cc)return;
     if(d.cc==='active'&&d.cell>1&&d.cell<=MAXC){if(ACTIVE!==d.cell){ACTIVE=d.cell;markActive();alignToActive()}}
     else if(d.cc==='cross'&&d.cell>1)relayCross(d.cell,d);
+    else if(d.cc==='cellModal'&&d.cell>1){const c=$(`#cells .cell[data-cell="${d.cell}"]`);if(c){c.classList.toggle('mbig',!!d.open);$('#cells')?.classList.toggle('hasbig',!!$('#cells .cell.mbig'))}}
     else if(d.cc==='toolSet'&&d.cell>1){setTool(d.t,true);for(let k=2;k<=MAXC;k++)if(k!==d.cell)cellWin(k)?.postMessage({cc:'tool',t:d.t},'*')}
     else if(d.cc==='iv'&&d.cell>1)relayIv(d.cell,d.iv);
     else if(d.cc==='view'&&d.cell>1)relayView(d.cell,{tL:d.tL,tR:d.tR});
     else if(d.cc==='viewReq'&&VS.on){const w=cellWin(d.cell),v=VS.shared||(ch.bars.length?viewTimes():null);if(w&&v&&v.tR>v.tL){w.postMessage({cc:'view',tL:v.tL,tR:v.tR},'*')}}});
   $('#chartBox').addEventListener('pointerdown',()=>{if(ACTIVE!==1){ACTIVE=1;markActive();alignToActive()}},true);
-  $('#top').addEventListener('pointerdown',e=>{if(ACTIVE!==1&&$('#cells')&&e.target.closest('#symBtn,#ivFav,#ivMore,#typeBtn,#indBtn,#cmpBtn')){ACTIVE=1;markActive();alignToActive()}},true);
+  $('#top').addEventListener('pointerdown',e=>{if(ACTIVE!==1&&$('#cells')&&e.target.closest('#symBtn,#ivFav,#ivMore,#typeBtn')){ACTIVE=1;markActive();alignToActive()}},true);
   applyLayout(store.get('layout','1'));
 }
 // 다른 칸(또는 다른 탭)에서 바뀐 드로잉·설정 반영
@@ -3140,7 +3184,7 @@ function renderStat(){
   const el=document.getElementById('statBody');if(!el)return;
   const show=on=>statF==='all'||(statF==='on'?on:!on);
   const tag=(on,txt)=>`<button class="tag ${on?'on':'off'}" data-a="tog" title="누르면 ${txt?(on?'끄기':'켜기'):(on?'숨기기':'보이기')}">${txt||(on?'보임':'숨김')}</button>`;
-  const iOn=INDS.filter(i=>!i.hidden).length,dVis=d=>!d.hidden&&!dr.hideAll,dOn=dr.list.filter(dVis).length;
+  const iOn=INDS.filter(i=>!i.hidden).length,dVis=d=>!d.hidden&&!dr.hid,dOn=dr.list.filter(dVis).length;
   const tests=[...SR_TFS.map(([tf,l])=>[`자동 지지·저항 (${l})`,!!LAB.sr[tf]?.on,'sr:'+tf]),['자동 지지·저항 (통합)',!!LAB.mix.on,'mix'],['트레이딩뷰 선',!!TVL.on,'tvl'],['트레이딩뷰 비트코인 피보나치 채널',!!TVF.on,'tvf']];
   const tOn=tests.filter(t=>t[1]).length;
   let h=`<div class="sum"><span>보조지표 <b>${INDS.length}</b>개 (보임 ${iOn} · 숨김 ${INDS.length-iOn})</span><span>드로잉 <b>${dr.list.length}</b>개 (보임 ${dOn} · 숨김 ${dr.list.length-dOn})</span><span>테스트 기능 켜짐 <b>${tOn}</b>개</span></div>
@@ -3153,6 +3197,7 @@ function renderStat(){
   const DL=dr.list.slice().reverse().filter(d=>show(dVis(d)));
   h+=`<div class="sh">드로잉 <i>${dr.list.length}개 · ${esc(feedDisp())}</i></div>`;
   if(dr.hideAll)h+=`<div class="warn">'모든 드로잉 숨기기'가 켜져 있어 전부 안 보여요<button data-a="unhideall">보이기</button></div>`;
+  else if(VH.size)h+=`<div class="warn">이 칸은 잠시 숨긴 종류가 있어요 (${VG.filter(g=>VH.has(g[0])).map(g=>g[3]).join(', ')})<button data-a="unsplithide">보이기</button></div>`;
   if(dr.lockAll)h+=`<div class="warn">'모든 드로잉 잠금'이 켜져 있어요<button data-a="unlockall">잠금 해제</button></div>`;
   h+=DL.length?DL.map(d=>`<div class="trow${dVis(d)?'':' off'}${d.id===dr.sel?' sel':''}" data-sdr="${d.id}"><span class="nm">${esc(toolName(d.type))}${d.type==='text'&&d.s.text?' · '+esc(d.s.text.slice(0,14)):''}</span>${d.locked?'<button class="tag lk" data-a="lock" title="누르면 잠금 해제">잠금</button>':''}${tag(dVis(d))}<button data-a="hide" title="${d.hidden?'보이기':'숨기기'}">${ico(d.hidden?'eyeoff':'eye',18)}</button><button data-a="lock" title="${d.locked?'잠금 해제':'잠금'}">${ico(d.locked?'lock':'unlock',18)}</button><button data-a="del" title="삭제">${ico('trash',18)}</button></div>`).join(''):`<div class="none">${dr.list.length?'해당하는 드로잉이 없어요':'이 종목에 그린 드로잉이 없어요'}</div>`;
   // 테스트 기능
@@ -3176,6 +3221,7 @@ function statClick(e){
   const f=e.target.closest('[data-sf]');if(f){statF=f.dataset.sf;renderStat();return}
   const act=e.target.closest('[data-a]')?.dataset.a;
   if(act==='unhideall'){dr.hideAll=false;ch.dirty=true;renderLeft();return}
+  if(act==='unsplithide'){VH.clear();applyVis();return}
   if(act==='unlockall'){dr.lockAll=false;renderLeft();return}
   const r=e.target.closest('.trow');if(!r)return;
   if(r.dataset.sind){const u=r.dataset.sind;if(act==='hide'||act==='tog')toggleIndHidden(u);else if(act==='del')removeInd(u);else openIndSettings(u);renderStat();return}
@@ -3296,7 +3342,7 @@ function addHline(p){const d={id:uid(),type:'hline',pts:[{t:ch.idxToTime(Math.ro
 function contextMenu(e,x,y,rg){
   const items=[];
   if(rg.r==='plot'&&rg.p.key==='main'){
-    const h=dr.hideAll?null:dr.hitAny(x,y);
+    const h=dr.hid?null:dr.hitAny(x,y);
     if(h){const d=h.d;dr.select(d.id);
       items.push({label:'설정…',icon:'gear',fn:()=>openDrawSettings(d)},{label:'복제',icon:'clone',fn:()=>dr.cloneD(d.id)},
         {label:d.locked?'잠금 해제':'잠금',icon:d.locked?'unlock':'lock',fn:()=>{dr.mutate(()=>d.locked=!d.locked);renderDtb()}},
