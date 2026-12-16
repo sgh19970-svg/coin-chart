@@ -20,7 +20,7 @@ kbd{font:11px/1 inherit;color:var(--tx2);margin-left:auto;padding-left:16px}
 #app.norp #right{display:none}
 @media(min-width:821px){#app.norp{grid-template-columns:48px minmax(0,1fr) 44px}#app.norp #strip{grid-column:3}}
 #cells{grid-column:2;grid-row:2/4;display:grid;gap:4px;min-width:0;min-height:0}
-#cells.L2h{grid-template-columns:1fr 1fr}#cells.L2v{grid-template-rows:1fr 1fr}
+#cells.L2h{grid-template-columns:1fr 1fr}#cells.L2v{grid-template-rows:1fr 1fr}#cells.L3r{grid-template-columns:1fr;grid-template-rows:repeat(3,minmax(0,1fr))}
 #cells.L3,#cells.L4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}#cells.L3 .cell[data-cell="1"]{grid-row:1/3}
 .cell{display:flex;flex-direction:column;min-width:0;min-height:0;position:relative;outline:1px solid var(--line2);outline-offset:-1px;border-radius:3px;overflow:hidden}
 #cells:not(.L1) .cell.act{outline:2px solid var(--ac)}
@@ -485,6 +485,7 @@ const ICONS={
   layout1:'<rect x="5" y="6" width="18" height="16" rx="2"/>',
   layout2h:'<rect x="4" y="6" width="20" height="16" rx="2"/><path d="M14 6v16"/>',
   layout2v:'<rect x="5" y="4" width="18" height="20" rx="2"/><path d="M5 14h18"/>',
+  layout3r:'<rect x="5" y="4" width="18" height="20" rx="2"/><path d="M5 10.7h18M5 17.3h18"/>',
   layout3:'<rect x="4" y="5" width="20" height="18" rx="2"/><path d="M13 5v18M13 14h11"/>',
   layout4:'<rect x="4" y="5" width="20" height="18" rx="2"/><path d="M14 5v18M4 14h20"/>',
   layout5:'<rect x="4" y="5" width="20" height="18" rx="2"/><path d="M4 14h20M10.7 5v9M17.3 5v9M14 14v9"/>',
@@ -3039,8 +3040,8 @@ const cellWin=k=>document.querySelector(`#cells .cell[data-cell="${k}"] iframe`)
 function markActive(){$$('#cells .cell').forEach(c=>c.classList.toggle('act',+c.dataset.cell===ACTIVE));if(!EMBED)setTimeout(renderLeft,0)}   // 시작 중엔 아직 준비 안 된 값이 있어서 한 박자 뒤에
 function goSymbol(ex,sym){if(!EMBED&&ACTIVE>1&&cellWin(ACTIVE)){cellWin(ACTIVE).postMessage({cc:'sym',ex,sym},'*');return}setSymbol(ex,sym)}
 const MAXC=8;   // 화면 나누기 최대 칸 수
-const LAYOUTS=[['1','1칸'],['2h','2칸 (좌우)'],['2v','2칸 (위아래)'],['3','3칸'],['4','4칸'],['5','5칸 (위 3 · 아래 2)'],['6','6칸 (3×2)'],['7','7칸 (위 4 · 아래 3)'],['8','8칸 (4×2)']];
-const layoutN=L=>({'2h':2,'2v':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8})[L]||1;
+const LAYOUTS=[['1','1칸'],['2h','2칸 (좌우)'],['2v','2칸 (위아래)'],['3','3칸 (왼쪽 1 · 오른쪽 2)'],['3r','3칸 (가로 3줄)'],['4','4칸'],['5','5칸 (위 3 · 아래 2)'],['6','6칸 (3×2)'],['7','7칸 (위 4 · 아래 3)'],['8','8칸 (4×2)']];
+const layoutN=L=>({'2h':2,'2v':2,'3':3,'3r':3,'4':4,'5':5,'6':6,'7':7,'8':8})[L]||1;
 /* 화면 구성 저장·불러오기: 칸 수 + 칸마다 종목·봉 시간(+차트 종류 등 그 칸 상태), 같이 맞추기 켜짐 여부 */
 function splitSnap(){const L=store.get('layout','1'),n=layoutN(L),cells=[{ex:S.ex,sym:S.sym,iv:S.iv}];
   for(let k=2;k<=n;k++){const st=store.get('state@'+k,null);cells.push(st?{...st}:{ex:S.ex,sym:S.sym,iv:S.iv})}
